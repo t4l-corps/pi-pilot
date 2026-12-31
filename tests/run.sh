@@ -137,6 +137,26 @@ check "stale run reported as dead" dead "$("$PW" status | awk '$2=="st"{print $5
 check "unrelated process survives clean --force" yes "$(truthy kill -0 "$victim")"
 kill "$victim" 2>/dev/null; wait "$victim" 2>/dev/null
 
+echo "== status skips directories that are not workers"
+mode success; "$PW" spawn real $T >/dev/null 2>&1
+mkdir -p "$PI_PILOT_HOME/worktrees/app/phantom"
+mkdir -p "$PI_PILOT_HOME/worktrees/other-repo/cmd" "$PI_PILOT_HOME/worktrees/other-repo/docs"
+out=$("$PW" status 2>"$WORK/status.err")
+check "status lists the real worker" yes "$(truthy grep -qE '^app +real ' <<< "$out")"
+check "status hides a phantom in a worker repo" no "$(truthy grep -qE '^app +phantom ' <<< "$out")"
+check "status hides a repo with no workers" no "$(truthy grep -qE '^other-repo ' <<< "$out")"
+check "status reports skipped directories on stderr" yes "$(truthy grep -qF 'skipped 3 directories under' "$WORK/status.err")"
+check "status stdout has no skip note" no "$(truthy grep -q skipped <<< "$out")"
+out2=$("$PW" status --repo other-repo 2>"$WORK/status2.err")
+check "status --repo other-repo prints exactly no workers" "no workers" "$out2"
+check "status --repo other-repo stderr skipped 2" yes "$(truthy grep -qF 'skipped 2 directories under' "$WORK/status2.err")"
+mkdir -p "$PI_PILOT_HOME/worktrees/app/team-only" "$PI_PILOT_HOME/teams/app/team-only"
+printf '{"role":"critic","turns":1}' > "$PI_PILOT_HOME/teams/app/team-only/teammate.json"
+out3=$("$PW" status 2>/dev/null)
+check "status lists a teammate-only worker" yes "$(truthy grep -qE '^app +team-only +critic ' <<< "$out3")"
+"$PW" clean real --force >/dev/null 2>&1
+rm -rf "$PI_PILOT_HOME/worktrees/app/phantom" "$PI_PILOT_HOME/worktrees/app/team-only" "$PI_PILOT_HOME/teams/app/team-only" "$PI_PILOT_HOME/worktrees/other-repo"
+
 echo "== clean --force stops a running worker"
 rm -f "$B/child.pid"; mode sleep; "$PW" spawn run $T >/dev/null 2>&1 & sp=$!
 wait_line "$(logs)/run.pid" 2; wait_line "$B/child.pid" 1
