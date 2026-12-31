@@ -1,0 +1,99 @@
+name: Bug
+description: Something that does not work as documented
+type: Bug
+labels: ["bug", "needs-triage"]
+projects: ["t4l-corps/1"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form when pi-pilot **does not work as documented**. New behavior is a *Feature*. A question about how to use it is better asked in the issue of the topic, or in a *Research or decision*.
+
+        **Before you write:** search the [open and closed issues](https://github.com/t4l-corps/pi-pilot/issues?q=is%3Aissue). A security problem goes in private, with *Report a vulnerability*, not here. A maintainer reads every new issue and accepts or rejects it: [what the labels mean](https://github.com/t4l-corps/pi-pilot/blob/main/CONTRIBUTING.md#issues).
+
+        **If an AI agent writes this issue:** fill every section in its order, and keep the headings. Only write what you saw or ran: do not invent steps, versions, errors or file names. Say what you did not check. No personal data, credentials, tokens or server addresses.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: |
+        What happens now. Copy errors or log lines as text, without personal data or tokens.
+      placeholder: |
+        When a worker runs a task, ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+      description: |
+        The correct behavior, and the document that says it, if there is one.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: |
+        Exact steps, starting from a known state. Only the steps you followed.
+
+        Good: "1. Run `pi-pilot spawn scout --role researcher --message \"Where is auth handled?\"`. 2. ..."
+        Bad: "Use the launcher for a while."
+      placeholder: |
+        1. ...
+        2. ...
+        3. See ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: |
+        pi-pilot version, how it runs, `pi --version`, the OS, and which providers are connected (`pi-pilot models --providers`). Write "unknown" for what you did not check. Never paste keys.
+      placeholder: |
+        - pi-pilot version: pi-pilot 0.11.0 (76d0ac6)
+        - pi --version: ...
+        - OS: ...
+        - Providers: `pi-pilot models --providers`
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Excerpt of `~/.pi-pilot/logs/<repo>/<worker>-<ts>.summary.md` or `.stderr.log`. Remove API keys, private code and paths first.
+      render: text
+      placeholder: |
+        - [summary excerpt]
+    validations:
+      required: false
+
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: |
+        Conditions that can be checked, one per line, starting with "- [ ]". Include a test that fails without the fix, if possible.
+
+        Good: `- [ ] status no longer lists a folder without a run state: a check in tests/run.sh that fails before the fix`
+        Bad: `- [ ] Fixed`
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: false
+
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: |
+        Section of README.md, CONTRIBUTING.md or skill/SKILL.md, or related issues, as #123.
+    validations:
+      required: false
