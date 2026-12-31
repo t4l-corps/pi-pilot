@@ -1154,7 +1154,7 @@ cmd_status() {
       *) usage_die "unknown argument: $1" ;;
     esac
   done
-  local root="$PI_PILOT_HOME/worktrees" any=0 repo_dir wt repo worker state ts model changed role turns tj
+  local root="$PI_PILOT_HOME/worktrees" any=0 repo_dir wt repo worker state ts model changed role turns tj skipped=0 is_worker
   [ -d "$root" ] || { echo "no workers"; return 0; }
   for repo_dir in "$root"/*; do
     [ -d "$repo_dir" ] || continue
@@ -1165,6 +1165,10 @@ cmd_status() {
       worker=$(basename "$wt")
       set_paths "$repo" "$worker"
       tj="$(team_dir "$repo" "$worker")/teammate.json"
+      is_worker=0
+      [ -f "$STATE_PREFIX.latest" ] && is_worker=1
+      [ "$is_worker" -eq 0 ] && [ -f "$tj" ] && is_worker=1
+      [ "$is_worker" -eq 0 ] && { skipped=$((skipped + 1)); continue; }
       role="-"; turns="-"
       [ -f "$tj" ] && { role=$(jq -r .role "$tj"); turns=$(jq -r .turns "$tj"); }
       if [ "$any" -eq 0 ]; then
@@ -1184,6 +1188,9 @@ cmd_status() {
     done
   done
   [ "$any" -eq 1 ] || echo "no workers"
+  if [ "$skipped" -gt 0 ]; then
+    echo "pi-pilot: skipped $skipped directories under $root that are not pi-pilot workers" >&2
+  fi
 }
 
 # ---------------------------------------------------------------- wait
