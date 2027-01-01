@@ -81,7 +81,7 @@ release-please builds the changelog and the version from these messages.
 - The title follows the commit rules; it is what appears in the history.
 - Fill in the template: the description must say what changed and why, and it must contain `Closes #<issue>` (or `Fixes` or `Resolves`) with the issue of the branch.
 - There is no size limit, but keep each pull request to one issue.
-- The `pull request` workflow assigns the author and copies the labels of the issue, not the triage ones.
+- The `pull request` workflow assigns the author and copies the labels of the issue, not the triage ones. For a fork, the maintainer does it.
 - The checks that must pass are `test` (on Linux and macOS) and `conventions`.
 - Exempt from the branch and description rules are the release pull requests (release-please, or `dev` into `main`) and the pull request from `main` into `dev` that syncs `dev` after a release. Their title still has to follow the commit rules.
 - To check locally before pushing:
