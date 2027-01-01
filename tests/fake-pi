@@ -33,6 +33,7 @@ start() { ev '{"type":"session","id":"x"}'; ev '{"type":"agent_start"}'; }
 asst() { ev "{\"type\":\"message_end\",\"message\":{\"role\":\"assistant\",\"stopReason\":\"$1\",\"content\":[{\"type\":\"text\",\"text\":\"## Summary\\nfake $mode\"}],\"usage\":{\"input\":10,\"output\":5,\"cost\":{\"total\":0.0001}}}}"; }
 case "$mode" in
   success) start; ev '{"type":"tool_execution_start","toolName":"bash","args":{"command":"echo `hi` && ls\nls -la"}}'; echo hi > hello.txt; asst stop; ev '{"type":"agent_settled"}' ;;
+  script) start; eval "$(cat "$FAKE_DIR/script")"; asst stop; ev '{"type":"agent_settled"}' ;;
   success_nochanges) start; asst stop; ev '{"type":"agent_settled"}' ;;
   wipe) start; rm -rf "$PI_PILOT_HOME/state" "$PI_PILOT_HOME/models.conf"; asst stop; ev '{"type":"agent_settled"}' ;;
   research_modify) start; ev '{"type":"tool_execution_start","toolName":"bash","args":{"command":"echo changed > research-changed.txt"}}'; echo changed > research-changed.txt; asst stop; ev '{"type":"agent_settled"}' ;;

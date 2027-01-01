@@ -6,14 +6,14 @@
 
 ## Allowed files
 
-<Exhaustive list. The worker may create/modify ONLY these paths. Globs are allowed but keep them tight.>
+<Exhaustive list. The worker may create/modify ONLY these paths. Globs are allowed but keep them tight. pi-pilot checks this list after each turn: start each item with the path; text after it is ignored. If no file may change, write "None".>
 
 - `src/example/foo.ts`
 - `src/example/foo.test.ts` (create)
 
 ## Forbidden files
 
-<Anything nearby the worker might be tempted to touch. Always include lockfiles and config unless explicitly needed.>
+<Anything nearby the worker might be tempted to touch. Always include lockfiles and config unless explicitly needed. This list wins over "Allowed files", so do not list a folder that has allowed files.>
 
 - `package.json`, lockfiles
 - `src/example/bar.ts` (owned by another worker)

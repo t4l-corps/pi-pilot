@@ -184,7 +184,7 @@ Steps:
    git -C ~/.pi-pilot/worktrees/<repo>/<worker> diff
    git -C ~/.pi-pilot/worktrees/<repo>/<worker> diff --cached
    ```
-   Staged changes are reviewed like unstaged ones. Read new untracked files too. Reject changes outside "Allowed files", scope creep, weakened tests, disabled lint rules, or any commit the worker made (contract violation).
+   Staged changes are reviewed like unstaged ones. Read new untracked files too. A "Contract violation (files outside the task)" section in the summary (exit 3) names the files outside the lists: ask for them to be undone with `pi-pilot send`, or, if the change is right, commit it or send a `--file` whose "Allowed files" has them. Reject changes outside "Allowed files", scope creep, weakened tests, disabled lint rules, or any commit the worker made (contract violation).
 3. Run typecheck/lint/tests inside the worktree yourself. Do not trust the worker's reported results.
 4. Only after review: commit on `agent/<worker>` inside the worktree (conventional commit message, no AI attribution):
    ```bash
