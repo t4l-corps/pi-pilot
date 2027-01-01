@@ -192,7 +192,7 @@ Steps:
    ```
 5. Integrate into the user's current branch from the main repo (`git merge --no-ff agent/<worker>` or `git cherry-pick`), one worker at a time. Re-run checks after all workers are integrated.
 6. Report to the user per worker: task, model, outcome, files changed, cost (from summary), what you fixed or rejected. For every reviewed worker, record `pi-pilot verdict <worker> --outcome accepted|partial|rejected` before cleaning up.
-7. Clean up: `pi-pilot clean <worker>`. It refuses if there are uncommitted changes or commits not reachable from any non-`agent/*` branch; use `--force` only to discard work deliberately.
+7. Clean up: `pi-pilot clean <worker>`. It refuses if there are uncommitted changes or commits of its own not reachable from any non-`agent/*` branch (the commits of its `--base` do not count while another branch holds them); use `--force` only to discard work deliberately.
 
 ## Workflow
 
