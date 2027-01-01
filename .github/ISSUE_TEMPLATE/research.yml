@@ -1,0 +1,72 @@
+name: Research or decision
+description: A question to answer before building
+type: Task
+labels: ["research", "needs-decision", "needs-triage"]
+projects: ["t4l-corps/1"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for **a question to answer before building**: options to compare, or facts to check. It keeps the `needs-decision` label until the maintainer decides and the issue says `**Decision:** ...`.
+
+        **Before you write:** search the [open and closed issues](https://github.com/t4l-corps/pi-pilot/issues?q=is%3Aissue). A security problem goes in private, with *Report a vulnerability*, not here. A maintainer reads every new issue and accepts or rejects it: [what the labels mean](https://github.com/t4l-corps/pi-pilot/blob/main/CONTRIBUTING.md#issues).
+
+        **If an AI agent writes this issue:** fill every section in its order, and keep the headings. Only write what you saw or ran: do not invent steps, versions, errors or file names. Say what you did not check. No personal data, credentials, tokens or server addresses.
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: |
+        What needs to be known or decided, and what depends on it.
+      placeholder: |
+        Do we ..., or ...? It decides how pi-pilot ... is built.
+    validations:
+      required: true
+
+  - type: textarea
+    id: points
+    attributes:
+      label: Points to answer
+      description: |
+        The options to compare, or the facts to check. Write each answer here as "**Decision:** ..." when there is one.
+      placeholder: |
+        1. **Option A:** ...
+        2. **Option B:** ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: |
+        Conditions that can be checked, one per line, starting with "- [ ]". Say where the result is written.
+
+        Good: `- [ ] The issue body ends with **Decision:** ...`
+        Bad: `- [ ] Investigate`
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: verification
+    attributes:
+      label: How to verify
+      description: |
+        Commands to run (test suites or pi-pilot commands) and what their output should show.
+      placeholder: |
+        pi-pilot models show
+        pi-pilot models failover
+    validations:
+      required: false
+
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: |
+        Section of README.md, CONTRIBUTING.md or skill/SKILL.md, or related issues, as #123.
+    validations:
+      required: false
