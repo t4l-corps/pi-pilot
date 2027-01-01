@@ -47,6 +47,15 @@ check "dirty tree untouched" 0.2.0 "$(cat "$C/VERSION")"
 check "status recorded" yes "$(truthy grep -q 'v0.3.0' "$PI_PILOT_HOME/state/update-status")"
 check "version shows pending update" yes "$(truthy grep -q 'not applied' <<<"$(PI_PILOT_REPO_DIR="$C" "$PW" version)")"
 git -C "$C" checkout -q -- install.sh
+# The notice is stale once the clone contains that release. Without the network: origin is gone.
+mv "$U/origin.git" "$U/gone.git"
+old=$(git -C "$C" rev-parse HEAD)
+git -C "$C" fetch -q "$U/gone.git" tag v0.3.0 2>/dev/null
+check "version shows a fetched release that is not applied" yes "$(truthy grep -q 'not applied' <<<"$(PI_PILOT_REPO_DIR="$C" "$PW" version)")"
+git -C "$C" reset -q --hard v0.3.0
+check "version hides the notice of an installed release" "pi-pilot 0.3.0 ($(git -C "$C" rev-parse --short HEAD))" "$(PI_PILOT_REPO_DIR="$C" "$PW" version 2>&1)"
+git -C "$C" reset -q --hard "$old"
+mv "$U/gone.git" "$U/origin.git"
 touch "$C/untracked.txt"
 
 git -C "$C" switch -q -c feature

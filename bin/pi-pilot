@@ -1795,12 +1795,18 @@ asset_dir() {
 read_version() { tr -d ' \n' < "$1/VERSION"; } # repo
 
 cmd_version() {
-  local repo v sha
+  local repo v sha tag
   repo=$(pw_repo_dir) || die "cannot locate the pi-pilot clone (set PI_PILOT_REPO_DIR or re-run install.sh from it)"
   v=$(read_version "$repo")
   sha=$(git -C "$repo" rev-parse --short HEAD 2>/dev/null) || sha=""
   if [ -n "$sha" ]; then echo "pi-pilot $v ($sha)"; else echo "pi-pilot $v"; fi
-  if [ -s "$STATE_DIR/update-status" ]; then cat "$STATE_DIR/update-status"; fi
+  if [ -s "$STATE_DIR/update-status" ]; then
+    # Stale when the clone was updated by hand: it already contains the release it names.
+    tag=$(sed -n 's/^update available: \(v[^ ]*\) .*/\1/p' "$STATE_DIR/update-status")
+    if [ -z "$tag" ] || ! git -C "$repo" merge-base --is-ancestor "refs/tags/$tag" HEAD 2>/dev/null; then
+      cat "$STATE_DIR/update-status"
+    fi
+  fi
   return 0
 }
 
