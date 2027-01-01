@@ -293,7 +293,7 @@ Run `spawn`/`wait`/`clean` from inside the target git repository (or pass `--rep
 | `PI_PILOT_HOME` | `~/.pi-pilot` |
 | `PI_PILOT_INSTALL_DIR` | `~/.local/share/pi-pilot` (`get.sh`) |
 | `PI_PILOT_LIMITS` | `5,10,13`: default turn limits (warn, cut, kill), minutes or `N[sm]`, or `off` |
-| `PI_PILOT_CONTRACT` | `~/.claude/skills/pi-pilot/worker-contract.md` |
+| `PI_PILOT_CONTRACT` | `~/.claude/skills/pi-pilot/worker-contract.md`, or the copy that comes with pi-pilot when the skill is not installed |
 | `PI_PILOT_REPO_DIR` | Clone path from `~/.pi-pilot/install.env`, else derived from the launcher location |
 | `PI_PILOT_ZDR_REPOS` | empty (space-separated names) |
 | `PI_PILOT_ZDR_MODELS` | 0-day-retention OpenCode Go model IDs |

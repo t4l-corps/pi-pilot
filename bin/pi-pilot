@@ -18,7 +18,7 @@ set -u -o pipefail
 
 PI_PILOT_HOME="${PI_PILOT_HOME:-$HOME/.pi-pilot}"
 export PI_PILOT_HOME
-PI_PILOT_CONTRACT="${PI_PILOT_CONTRACT:-$HOME/.claude/skills/pi-pilot/worker-contract.md}"
+PI_PILOT_CONTRACT="${PI_PILOT_CONTRACT:-}" # empty: see contract_path
 PI_PILOT_TOOLS="${PI_PILOT_TOOLS:-read,bash,edit,write,grep,find,ls}"
 # ZDR repositories: those listed here or with `pi-pilot models set zdr-repo` accept only
 # zero-data-retention or local models. Case-insensitive substrings matched against the repo
@@ -454,7 +454,7 @@ write_meta() { # meta
     printf 'PI_BIN=%q\n' "$(command -v pi)"
     printf 'USE_TMUX=%q\n' "$use_tmux"
     printf 'PI_PILOT_HOME=%q\n' "$PI_PILOT_HOME"
-    printf 'PI_PILOT_CONTRACT=%q\n' "$PI_PILOT_CONTRACT"
+    printf 'PI_PILOT_CONTRACT=%q\n' "$(contract_path)"
     printf 'KIND=%q\n' "$kind"
     printf 'ROLE=%q\n' "$ROLE"
     printf 'ROLE_TOOLS=%q\n' "$ROLE_TOOLS"
@@ -603,7 +603,9 @@ cmd_spawn() {
 
   require_cmd git; require_cmd jq; require_cmd pi; require_cmd perl
   [ "$use_tmux" -eq 1 ] && require_cmd tmux
-  [ -f "$PI_PILOT_CONTRACT" ] || die "worker contract not found: $PI_PILOT_CONTRACT"
+  local contract
+  contract=$(contract_path)
+  [ -f "$contract" ] || die "worker contract not found: $contract"
 
   resolve_repo
   set_paths "$REPO_NAME" "$worker"
@@ -1790,6 +1792,16 @@ asset_dir() {
     printf '%s\n' "$d"; return 0
   fi
   pw_repo_dir
+}
+
+# The worker contract: PI_PILOT_CONTRACT, the installed skill, or the copy that comes with pi-pilot.
+contract_path() {
+  local f="$PI_PILOT_CONTRACT" d
+  if [ -z "$f" ]; then
+    f="$HOME/.claude/skills/pi-pilot/worker-contract.md"
+    if [ ! -f "$f" ] && d=$(asset_dir); then f="$d/skill/pi-pilot/worker-contract.md"; fi
+  fi
+  printf '%s\n' "$f"
 }
 
 read_version() { tr -d ' \n' < "$1/VERSION"; } # repo
