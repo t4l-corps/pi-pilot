@@ -1,0 +1,27 @@
+name: close issue
+
+# GitHub closes the issue of `Closes #N` only when the pull request targets the default branch. Work
+# goes to dev, so this closes it there. It runs on push, and not on pull_request_target, which GitHub
+# blocks by default in public repositories.
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Close the issues of the pull requests in this push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: scripts/conventions/close-issues.sh

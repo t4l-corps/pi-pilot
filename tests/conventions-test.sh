@@ -169,6 +169,56 @@ check_stderr_contains "no closes link" "link the issue with 'Closes #<issue>'" p
 check_stderr_absent "no unbound variable" "unbound variable" pr dev feat/17-issue-workflow "feat: add x" "Adds the issue forms and the checks for pull requests."
 check_stderr_contains "wrong issue" "implements #17 but the description closes #18" pr dev feat/17-issue-workflow "feat: add x" "$(printf '%b' 'Adds the issue forms and the checks.\n\nCloses #18')"
 
+# close-issues.sh, with a gh that answers from files and logs the issues it closes.
+mkdir "$tmp/bin"
+cat >"$tmp/bin/gh" <<'SH'
+#!/usr/bin/env bash
+if [[ "$1" == issue ]]; then
+  echo "$3" >>"$FAKE/closed"
+  exit 0
+fi
+case "$2" in
+  */pulls) file="$FAKE/pulls.json" ;;
+  *) file="$FAKE/issue-${2##*/}.json" ;;
+esac
+[[ -f "$file" ]] || exit 1
+jq -r "$4" "$file"
+SH
+chmod +x "$tmp/bin/gh"
+
+# closes <name> <want> <exit> <pulls json>: want is the issues closed, separated by spaces.
+closes() {
+  local name="$1" want="$2" want_rc="$3" rc=0 got=""
+  printf '%s' "$4" >"$tmp/pulls.json"
+  : >"$tmp/closed"
+  PATH="$tmp/bin:$PATH" FAKE="$tmp" REPO=o/r SHA=abc "$conventions/close-issues.sh" >/dev/null 2>&1 || rc=$?
+  got="$(paste -sd ' ' - <"$tmp/closed")"
+  if [[ "$got" == "$want" && "$rc" == "$want_rc" ]]; then
+    passes=$((passes + 1))
+  else
+    echo "FAIL: ${name}: want '${want}' exit ${want_rc}, got '${got}' exit ${rc}"
+    fails=$((fails + 1))
+  fi
+}
+# pull <branch> [base] [merge commit] [merged at]
+pull() {
+  printf '{"number":9,"head":{"ref":"%s"},"base":{"ref":"%s"},"merge_commit_sha":"%s","merged_at":%s}' \
+    "$1" "${2:-dev}" "${3:-abc}" "${4:-\"2027-01-01T00:00:00Z\"}"
+}
+echo '{"state":"open"}' >"$tmp/issue-17.json"
+echo '{"state":"closed"}' >"$tmp/issue-18.json"
+echo '{"state":"open","pull_request":{}}' >"$tmp/issue-19.json"
+
+closes "closes the issue of the branch" "17" 0 "[$(pull feat/17-issue-workflow)]"
+closes "leaves a closed issue" "" 0 "[$(pull fix/18-crash)]"
+closes "leaves a pull request" "" 0 "[$(pull fix/19-crash)]"
+closes "ignores a branch without an issue" "" 0 "[$(pull release-please--branches--main)]"
+closes "ignores a merge into main" "" 0 "[$(pull feat/17-issue-workflow main)]"
+closes "ignores an open pull request" "" 0 "[$(pull feat/17-issue-workflow dev abc null)]"
+closes "ignores a merge of another commit" "" 0 "[$(pull feat/17-issue-workflow dev other)]"
+closes "ignores a push without a pull request" "" 0 "[]"
+closes "fails when the issue cannot be read" "" 1 "[$(pull feat/404-missing)]"
+
 echo
 echo "pass=$passes fail=$fails"
 [ "$fails" -eq 0 ]
