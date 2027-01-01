@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2086 # $T is a list of options
 . "$(dirname "$0")/helper.sh"
 
 echo "== watchdog limits"

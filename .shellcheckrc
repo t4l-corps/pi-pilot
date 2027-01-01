@@ -1,0 +1,10 @@
+# Options for shellcheck; run it with scripts/lint.sh.
+external-sources=true
+source-path=SCRIPTDIR
+
+# awk, jq, perl and sh programs are written in single quotes on purpose.
+disable=SC2016
+# Names of models, providers and roles are ASCII: a-z and A-Z are the intended ranges.
+disable=SC2018,SC2019
+# Each turn reads its variables from the run file, which shellcheck cannot see.
+disable=SC2153

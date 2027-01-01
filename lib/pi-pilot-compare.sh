@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # pi-pilot compare: run one task on 2-4 models in parallel, write a blind bundle, optional judge.
 # Sourced by bin/pi-pilot after the models and ratings libraries. bash 3.2-compatible.
 # Expected from caller: die, usage_die, info, need_val, valid_name, lower, resolve_repo, load_role,
@@ -247,6 +248,7 @@ EOF
 $tsv
 EOF
   } > "$gdir/bundle.md"
+  # shellcheck disable=SC2086 # one argument per model
   _redact "$gdir/bundle.md" $list
 
   jq -n --arg g "$group" --arg repo "$REPO_NAME" --arg role "$role" --arg base "$base@$base_sha" \

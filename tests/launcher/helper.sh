@@ -1,4 +1,4 @@
-# shellcheck shell=bash
+# shellcheck shell=bash disable=SC2034 # the test files use these variables
 # Shared setup of the launcher tests: bin/pi-pilot with a fake `pi` (no model calls, no cost).
 # Everything runs in a throwaway directory with its own PI_PILOT_HOME; the real
 # ~/.pi-pilot and Pi state are never touched. tmux runs on a private server (own socket

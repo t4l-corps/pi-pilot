@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2086,SC2030 # lists of models; variables set for one subshell only
 # Library tests for lib/pi-pilot-models.sh. No network, no real ~/.pi.
 set -u
 
