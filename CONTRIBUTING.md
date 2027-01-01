@@ -17,20 +17,14 @@ Thanks for contributing. pi-pilot stays small and its behaviour stays testable, 
 - Use one of the four forms: **Feature** for new behaviour, **Bug** for something that does not work as documented, **Task** for setup, documents, refactors and tests, and **Research or decision** for a question to answer before building. Blank issues are off.
 - Security problems go in a private advisory as [SECURITY.md](SECURITY.md) says, never as an issue.
 - Labels: `needs-triage` is added by every form until the maintainer reviews it, `needs-info` waits for more detail, `needs-decision` stays until the issue body says `**Decision:** ...`, and `research` marks a **Research or decision**.
-- The direction and the order of the work are in [ROADMAP.md](ROADMAP.md). The plan lives in the GitHub project https://github.com/orgs/t4l-corps/projects/1; see [How work moves](#how-work-moves).
+- The direction and the order of the work are in [ROADMAP.md](ROADMAP.md). Every issue belongs to a milestone; see [How work moves](#how-work-moves).
 - When reporting a bug, never paste API keys or private code. Check `~/.pi-pilot/logs` excerpts first and redact anything sensitive before you share them.
 
 ## How work moves
 
-Work flows one issue at a time. There are no sprints or deadlines. The fields of the project are set on the issue, never on the pull request.
+Work flows one issue at a time. There are no sprints or deadlines. The maintainer plans on a private board; everything a contributor needs is in the issue: its labels, its milestone and the issues that block it.
 
-| Status | Meaning |
-|---|---|
-| Backlog | Waiting for a decision, for another issue, or for its turn |
-| Ready | The result can be checked, nothing is left to decide and no open issue blocks it: anyone can start |
-| In progress | Someone is building it; the maintainer has at most two at a time |
-| Review | The pull request is open and waits for the maintainer |
-| Done | Merged into `dev`, or closed |
+An issue can be started when its result can be checked, nothing is left to decide (no `needs-triage`, `needs-info` or `needs-decision` label) and no open issue blocks it.
 
 **Level** says how much process an issue needs:
 
@@ -40,13 +34,11 @@ Work flows one issue at a time. There are no sprints or deadlines. The fields of
 | Standard | One behavior with a clear result | Write the contract and the tests first, then build; someone who did not build it checks the result |
 | Deep | Several areas, or something still unknown | Research or design first, then split it into issues |
 
-**Priority** is P0 (urgent), P1 (next) or P2 (some day). **Executor** is Agent, Human, or Hybrid: agents do the work and a human steers and finishes it.
-
 An issue is done when its *Done when* list is met, the change has tests, the documentation matches and the checks pass.
 
 ### Taking an issue
 
-1. Pick one that is Ready. `good first issue` and `help wanted` are the best place to start.
+1. Pick one that can be started. `good first issue` and `help wanted` are the best place to look.
 2. Comment on it before you start, so two people do not do the same work. For an idea of your own, open an issue and wait until it is accepted.
 3. Fork the repository and follow the steps above.
 
