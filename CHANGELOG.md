@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/t4l-corps/pi-pilot/compare/v0.11.0...v0.11.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **status:** list only directories that pi-pilot created as workers ([ac0a8ca](https://github.com/t4l-corps/pi-pilot/commit/ac0a8cad4c1664b336e3aed39ff2a8da50f2d707))
+
 ## [0.11.0](https://github.com/t4l-corps/pi-pilot/compare/v0.10.0...v0.11.0) (2026-12-17)
 
 
