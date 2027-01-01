@@ -414,35 +414,35 @@ echo "== go-usage"
 rm -rf "$PI_PILOT_HOME"; mkdir -p "$PI_PILOT_HOME/state"
 GU="$WORK/go-usage"; mkdir -p "$GU"
 cat > "$GU/ok.json" <<'EOF'
-{"usage":{"rolling":{"status":"ok","percent":33,"resetsAt":"2026-11-25T05:27:44.000Z"},"weekly":{"status":"ok","percent":16,"resetsAt":"2026-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":71,"resetsAt":"2026-11-30T20:09:27.000Z"}}}
+{"usage":{"rolling":{"status":"ok","percent":33,"resetsAt":"2099-11-25T05:27:44.000Z"},"weekly":{"status":"ok","percent":16,"resetsAt":"2099-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":71,"resetsAt":"2099-11-30T20:09:27.000Z"}}}
 EOF
 cat > "$GU/limited.json" <<'EOF'
-{"usage":{"rolling":{"status":"ok","percent":10,"resetsAt":"2026-11-25T05:27:44.000Z"},"weekly":{"status":"rate-limited","percent":100,"resetsAt":"2026-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":60,"resetsAt":"2026-11-30T20:09:27.000Z"}}}
+{"usage":{"rolling":{"status":"ok","percent":10,"resetsAt":"2099-11-25T05:27:44.000Z"},"weekly":{"status":"rate-limited","percent":100,"resetsAt":"2099-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":60,"resetsAt":"2099-11-30T20:09:27.000Z"}}}
 EOF
 export PI_PILOT_GO_USAGE_URL="file://$GU/ok.json"
 runlib models_main set budget github-copilot go-usage >/dev/null 2>&1; check "go-usage only for opencode-go" 64 "$?"
 runlib models_main set budget opencode-go go-usage >/dev/null 2>&1; check "set budget go-usage" 0 "$?"
-check "budget_status go-usage binding window" "- go 71 2026-11-30 month" "$(runlib budget_status opencode-go)"
+check "budget_status go-usage binding window" "- go 71 2099-11-30 month" "$(runlib budget_status opencode-go)"
 check "go usage line" "5h 33%, week 16%, month 71%" "$(runlib go_usage_line)"
-check "go_usage_windows 3 lines" "5h 33 2026-11-25T05:27:44.000Z
-week 16 2026-11-30T00:00:00.000Z
-month 71 2026-11-30T20:09:27.000Z" "$(runlib go_usage_windows)"
+check "go_usage_windows 3 lines" "5h 33 2099-11-25T05:27:44.000Z
+week 16 2099-11-30T00:00:00.000Z
+month 71 2099-11-30T20:09:27.000Z" "$(runlib go_usage_windows)"
 check "go-usage counts as configured budget" yes "$(truthy runlib _policy_has_budget opencode-go)"
 check "71% not exhausted" no "$(truthy runlib provider_exhausted opencode-go)"
 check "providers listing shows go-usage" yes "$(truthy grep -q 'go-usage (5h 33%, week 16%, month 71%; binding: month 71%' <<<"$(runlib models_main --providers 2>/dev/null)")"
 
 rm -f "$STATE_DIR/go-usage.json"
 export PI_PILOT_GO_USAGE_URL="file://$GU/limited.json"
-check "rate-limited window counts as 100" "- go 100 2026-11-30 week" "$(runlib budget_status opencode-go)"
+check "rate-limited window counts as 100" "- go 100 2099-11-30 week" "$(runlib budget_status opencode-go)"
 check "rate-limited provider exhausted" yes "$(truthy runlib provider_exhausted opencode-go)"
-check "go_usage_windows rate-limited is 100" "5h 10 2026-11-25T05:27:44.000Z
-week 100 2026-11-30T00:00:00.000Z
-month 60 2026-11-30T20:09:27.000Z" "$(runlib go_usage_windows)"
+check "go_usage_windows rate-limited is 100" "5h 10 2099-11-25T05:27:44.000Z
+week 100 2099-11-30T00:00:00.000Z
+month 60 2099-11-30T20:09:27.000Z" "$(runlib go_usage_windows)"
 
 # Cache: a fresh cache is used without refetching; the hook mode never fetches.
 export PI_PILOT_GO_USAGE_URL="file://$GU/ok.json"
-check "fresh cache reused" "- go 100 2026-11-30 week" "$(runlib budget_status opencode-go)"
-check "hook mode reads stale cache" "- go 100 2026-11-30 week" "$(PI_PILOT_GO_USAGE_MAX_AGE=0 PI_PILOT_CATALOG_NO_REBUILD=1 runlib budget_status opencode-go)"
+check "fresh cache reused" "- go 100 2099-11-30 week" "$(runlib budget_status opencode-go)"
+check "hook mode reads stale cache" "- go 100 2099-11-30 week" "$(PI_PILOT_GO_USAGE_MAX_AGE=0 PI_PILOT_CATALOG_NO_REBUILD=1 runlib budget_status opencode-go)"
 rm -f "$STATE_DIR/go-usage.json"
 check "hook mode without cache: no budget, no fetch" none "$(PI_PILOT_CATALOG_NO_REBUILD=1 runlib budget_status opencode-go)"
 check "hook mode left no cache behind" no "$(truthy test -f "$STATE_DIR/go-usage.json")"
@@ -451,11 +451,11 @@ out=$(PI_PILOT_CATALOG_NO_REBUILD=1 runlib go_usage_windows 2>/dev/null; echo $?
 : > "$STATE_DIR/go-usage.json"
 out=$(runlib go_usage_windows 2>/dev/null; echo $?); check "go_usage_windows empty cache rc 1" "1" "$out"
 out=$(runlib go_usage_windows 2>/dev/null); check "go_usage_windows empty cache no output" "" "$out"
-check "max-age 0 refetches" "- go 71 2026-11-30 month" "$(PI_PILOT_GO_USAGE_MAX_AGE=0 runlib budget_status opencode-go)"
+check "max-age 0 refetches" "- go 71 2099-11-30 month" "$(PI_PILOT_GO_USAGE_MAX_AGE=0 runlib budget_status opencode-go)"
 
 # Bad response: keep the last good cache.
 printf 'not json' > "$GU/bad.json"
-check "bad response keeps last cache" "- go 71 2026-11-30 month" "$(PI_PILOT_GO_USAGE_MAX_AGE=0 PI_PILOT_GO_USAGE_URL="file://$GU/bad.json" runlib budget_status opencode-go)"
+check "bad response keeps last cache" "- go 71 2099-11-30 month" "$(PI_PILOT_GO_USAGE_MAX_AGE=0 PI_PILOT_GO_USAGE_URL="file://$GU/bad.json" runlib budget_status opencode-go)"
 
 # The API key never reaches argv or the cache: a fake curl records its argv and stdin.
 CB="$WORK/curlbin"; mkdir -p "$CB"
@@ -475,6 +475,31 @@ check "api key not in curl argv" no "$(truthy grep -q 'SECRETKEY' "$GU/curl-argv
 check "api key passed on stdin" yes "$(truthy grep -q 'Authorization: Bearer SECRETKEY-TEST-123' "$GU/curl-stdin")"
 check "api key not in cache" no "$(truthy grep -q 'SECRETKEY' "$STATE_DIR/go-usage.json")"
 unset PI_PILOT_GO_USAGE_URL
+
+echo "== go-usage windows that were reset"
+# usage_cache <5h pct> <5h reset> <week pct> <week reset> <month pct> <month reset>
+usage_cache() {
+  printf '{"usage":{"rolling":{"status":"ok","percent":%s,"resetsAt":"%s"},"weekly":{"status":"rate-limited","percent":%s,"resetsAt":"%s"},"monthly":{"status":"ok","percent":%s,"resetsAt":"%s"}}}' "$@" > "$STATE_DIR/go-usage.json"
+}
+export PI_PILOT_CATALOG_NO_REBUILD=1
+past=2026-12-01T00:00:00 future=2099-12-08T20:09:27
+usage_cache 90 "${past}Z" 95 "$past.000Z" 40 "$future.000Z"
+check "reset windows do not count" "- go 40 2099-12-08 month" "$(runlib budget_status opencode-go)"
+check "reset windows are not listed" "month 40 $future.000Z" "$(runlib go_usage_windows)"
+check "the line says that the reading is old" yes "$(truthy grep -qE '^5h \?%, week \?%, month 40% \(old reading: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC\)$' <<<"$(runlib go_usage_line)")"
+usage_cache 90 "${past}Z" 95 "${past}Z" 100 "${past}Z"
+check "all windows reset: no budget" none "$(runlib budget_status opencode-go 2>&1)"
+out=$(runlib go_usage_windows 2>&1; echo "rc $?"); check "all windows reset: no windows" "rc 1" "$out"
+check "all windows reset: not exhausted" no "$(truthy runlib provider_exhausted opencode-go)"
+check "providers says there is no current reading" yes "$(truthy grep -q 'budget go-usage: no current reading (5h ?%, week ?%, month ?% (old reading: ' <<<"$(runlib models_main --providers 2>/dev/null)")"
+usage_cache 10 "${future}Z" 20 "${future}Z" 60 "not a date"
+check "a window with an unknown reset counts" "- go 100 2099-12-08 week" "$(runlib budget_status opencode-go)"
+check "a current reading is not called old" "5h 10%, week 20%, month 60%" "$(runlib go_usage_line)"
+printf '{"usage":{"monthly":{"status":"ok","percent":70}}}' > "$STATE_DIR/go-usage.json"
+check "a window without a reset counts" "- go 70 ? month" "$(runlib budget_status opencode-go)"
+rm -f "$STATE_DIR/go-usage.json"
+check "providers says there is no reading" yes "$(truthy grep -q 'budget go-usage: no reading$' <<<"$(runlib models_main --providers 2>/dev/null | sed 's/	EXHAUSTED.*//')")"
+unset PI_PILOT_CATALOG_NO_REBUILD
 
 echo "== extension and zdr rules"
 echo 'export default function () {}' > "$WORK/ext.ts"

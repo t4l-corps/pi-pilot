@@ -712,20 +712,32 @@ go_usage_fetch() {
   return 1
 }
 
+# The same reading without the windows whose reset date has passed: the last good response stays in
+# the cache while requests fail, and the SessionStart hook never requests. A window with a missing or
+# unreadable date stays.
+_go_usage_live() { # [reading]; fetches it when not given
+  local j="${1:-}"
+  [ -n "$j" ] || j=$(go_usage_fetch) || return 1
+  [ -n "$j" ] || return 1
+  printf '%s' "$j" | jq -ec '.usage |= with_entries(select(
+    (.value.resetsAt | try (sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) catch null) as $at
+    | $at == null or $at > now))' 2>/dev/null
+}
+
 go_usage_status() { # prints "<pct> <reset YYYY-MM-DD> <window>" for the most-used window (rate-limited counts as 100)
   local j
-  j=$(go_usage_fetch) || return 1
-  printf '%s' "$j" | jq -r '
+  j=$(_go_usage_live) || return 1
+  printf '%s' "$j" | jq -er '
     [.usage | to_entries[]
       | {w: ({rolling: "5h", weekly: "week", monthly: "month"}[.key] // .key),
          p: (if .value.status == "rate-limited" then 100 else (.value.percent // 0 | floor) end),
-         r: ((.value.resetsAt // "") | .[0:10])}]
-    | max_by(.p) | "\(.p) \(.r) \(.w)"' 2>/dev/null
+         r: ((.value.resetsAt // "?") | .[0:10])}]
+    | max_by(.p) // empty | "\(.p) \(.r) \(.w)"' 2>/dev/null
 }
 
 go_usage_windows() { # prints "<window> <pct> <resetsAt>" for 5h, week, month (rate-limited counts as 100)
   local j out
-  j=$(go_usage_fetch) || return 1
+  j=$(_go_usage_live) || return 1
   [ -n "$j" ] || return 1
   out=$(printf '%s' "$j" | jq -r '
     .usage as $u
@@ -740,11 +752,20 @@ go_usage_windows() { # prints "<window> <pct> <resetsAt>" for 5h, week, month (r
   printf '%s\n' "$out"
 }
 
-go_usage_line() { # prints "5h N%, week N%, month N%" from the cache or a refresh
-  local j
+go_usage_line() { # prints "5h N%, week N%, month N%"; "?" for a window that was reset, and then the date of the reading
+  local j live age
   j=$(go_usage_fetch) || return 1
-  printf '%s' "$j" | jq -r '[.usage.rolling.percent, .usage.weekly.percent, .usage.monthly.percent]
-    | "5h \(.[0] // "?")%, week \(.[1] // "?")%, month \(.[2] // "?")%"' 2>/dev/null
+  live=$(_go_usage_live "$j") || return 1
+  age=$(_file_age "$STATE_DIR/go-usage.json")
+  printf '%s' "$live" | jq -r --argjson all "$j" --argjson age "$age" '
+    "5h \(.usage.rolling.percent // "?")%, week \(.usage.weekly.percent // "?")%, month \(.usage.monthly.percent // "?")%"
+    + if (.usage | length) < ($all.usage | length)
+      then " (old reading: \(now - $age | strftime("%Y-%m-%d %H:%M")) UTC)" else "" end' 2>/dev/null
+}
+
+go_usage_missing() { # why a go-usage budget has no percentage
+  local line
+  if line=$(go_usage_line) && [ -n "$line" ]; then echo "no current reading ($line)"; else echo "no reading"; fi
 }
 
 budget_status() {
@@ -1157,6 +1178,8 @@ _models_providers() {
       else
         printf '\tbudget %s/%s USD (%s%%, resets %s)' "$spent" "$amount" "$pct" "$reset"
       fi
+    elif [ "$(_policy_budget_spec "$p")" = go-usage ]; then
+      printf '\tbudget go-usage: %s' "$(go_usage_missing)"
     else
       printf '\tbudget none'
     fi
