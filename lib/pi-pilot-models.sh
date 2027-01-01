@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2254 # the rules of the policy are glob patterns
 # pi-pilot model catalog, policy, budgets, and failover library.
 # Sourced by bin/pi-pilot and by tests. bash 3.2-compatible.
 
@@ -290,7 +291,7 @@ _models_dev_ensure() {
 
 _row_tier_free() {
   local p="$1" m="$2" cost_in="$3" cost_out="$4" local_flag="$5"
-  local pm="$p/$m" base="" tier_out free_out line rule pat val
+  local pm="$p/$m" base="" tier_out line rule pat val
 
   if _policy_blocks "$pm"; then
     printf 'block\tno\n'
@@ -779,12 +780,12 @@ budget_status() {
     local gs
     gs=$(go_usage_status) || { echo none; return 0; }
     [ -n "$gs" ] || { echo none; return 0; }
+    # shellcheck disable=SC2086 # three fields
     set -- $gs
     printf -- '- go %s %s %s\n' "$1" "$2" "$3"
     return 0
   fi
-  bounds=$(period_bounds "$spec")
-  if [ $? -ne 0 ]; then
+  if ! bounds=$(period_bounds "$spec"); then
     echo none
     return 0
   fi
@@ -856,8 +857,8 @@ _failover_candidate() {
     fi
   done < <(catalog_rows | tr '\t' '\037')
   if [ -n "$best_model" ]; then
-    local how=rated
-    ! _is_auto_tier "$p/$best_model" || how=auto-rated
+    local how="rated"
+    ! _is_auto_tier "$p/$best_model" || how="auto-rated"
     printf '%s\t%s %s' "$best_model" "$how" "$tier"
     return 0
   fi
@@ -984,6 +985,7 @@ failover_order() {
     local token prov
     for token in $mode; do
       if [ "$token" = local ]; then
+        # shellcheck disable=SC2013 # provider names have no spaces
         for prov in $(awk -F'\t' '$5=="yes" {print $1}' "$candidates" | sort -u); do
           awk -F'\t' -v p="$prov" '$1==p {print $1 "\t" $2 "\t" $3}' "$candidates"
         done
@@ -1161,7 +1163,7 @@ _models_providers() {
       *) usage_die "unknown providers option: $1" ;;
     esac
   done
-  [ "$refresh" -eq 1 ] && catalog_ensure --refresh || catalog_ensure
+  if [ "$refresh" -eq 1 ]; then catalog_ensure --refresh; else catalog_ensure; fi
   local p auth count local_flag bs spent amount pct reset reason
   for p in $(catalog_rows | cut -f1 | sort -u); do
     auth=$(_catalog_field "$p" "" 3)

@@ -108,6 +108,7 @@ tests/models-test.sh
 tests/ratings-test.sh
 tests/install-test.sh
 tests/conventions-test.sh
+scripts/lint.sh   # shellcheck 0.11, without warnings
 ```
 
 `tests/run.sh` runs the launcher tests in `tests/launcher/`, one file per area. While you work on one, run only its file, for example `tests/launcher/clean-test.sh`. Each file has its own setup from `helper.sh` and must pass alone.
@@ -115,4 +116,5 @@ tests/conventions-test.sh
 ## Style
 
 - Keep bash 3.2 compatibility.
+- Fix what shellcheck reports. If a warning is wrong, disable it for that line or file and say why.
 - Add a test with each behaviour change.

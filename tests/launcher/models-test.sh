@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2086 # $T is a list of options
 . "$(dirname "$0")/helper.sh"
 
 echo "== models integration"
@@ -361,7 +362,7 @@ ldconf </dev/null; ldurl http://127.0.0.1:9/v1 http://127.0.0.1:9/v1
 out=$("$PW" spawn ld1 --role implementer --message "hi" 2>&1); check "local down exits 75" 75 "$?"
 check "local down names the next option" yes "$(truthy grep -q -- '--model opencode-go/glm-5.3-flash' <<<"$out")"
 check "local down creates no branch" no "$(truthy git -C "$WORK/repos/app" rev-parse -q --verify refs/heads/agent/ld1)"
-check "local down leaves no task copy" 0 "$(ls "$PI_PILOT_HOME/tasks/app/" | grep -c '^ld1-')"
+check "local down leaves no task copy" 0 "$(find "$PI_PILOT_HOME/tasks/app" -name 'ld1-*' | wc -l | tr -d ' ')"
 "$PW" spawn ld2 --role implementer --message "hi" --model loc/lm1 >/dev/null 2>&1; check "explicit local down exits 75" 75 "$?"
 "$PW" spawn ld3 --role implementer --message "hi" --model opencode-go/glm-5.3-flash >/dev/null 2>&1; check "chosen option runs" 0 "$?"
 ldurl http://up.test/v1 http://up.test/v1

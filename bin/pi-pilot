@@ -907,6 +907,7 @@ cmd_run() {
   # It writes straight to the log file; progress display (tmux) only tails that file.
   # The worker gets its own state directory: anything it runs (tests included) must never reach
   # the live one. The two other variables let a nested pi-pilot refuse the live targets.
+  # shellcheck disable=SC2097,SC2098 # the live value is wanted here, not the new one
   PI_PILOT_LIVE_HOME="$PI_PILOT_HOME" PI_PILOT_WORKER_REPO="$REPO_ROOT" PI_PILOT_HOME="$worker_home" \
     perl -MPOSIX -e 'POSIX::setsid(); exec { $ARGV[0] } @ARGV or die "exec failed: $!\n"' \
     "$PI_BIN" "$@" </dev/null >"$JSONL" 2>"$STDERR_LOG" &
@@ -1291,6 +1292,7 @@ cmd_send() {
   base_sha=$(git -C "$WT_DIR" rev-parse HEAD) || die "cannot read HEAD of $WT_DIR"
   task="${file:-<message>}"
   cp "$tj" "$tj.prev" || die "cannot back up $tj"
+  # shellcheck disable=SC2015 # both failures need the rollback
   jq --arg ts "$ts" '.turns += 1 | .turn_ts += [$ts]' "$tj" > "$tj.tmp" && mv "$tj.tmp" "$tj" || { rollback_send; die "cannot update $tj"; }
   rm -f "$STATE_PREFIX.exit" "$STATE_PREFIX.pid"
   meta="$STATE_PREFIX-$ts.meta"

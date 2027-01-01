@@ -325,6 +325,7 @@ skill/pi-pilot/worker-contract.md
 skill/pi-pilot/task-template.md
 skill/pi-pilot/research-template.md
 scripts/post-update                migration step run after update
+scripts/lint.sh                    shellcheck on every script (options in .shellcheckrc)
 install.sh                         installer / uninstaller
 get.sh                             one-line installer: clones the latest release and runs install.sh
 tests/run.sh, tests/launcher/      launcher regression tests, one file per area

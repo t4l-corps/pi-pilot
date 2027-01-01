@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # pi-pilot ratings library: verdict log, Elo replay, acceptance, average cost, suggest.
 # Sourced by bin/pi-pilot after lib/pi-pilot-models.sh, and by tests. bash 3.2-compatible.
 # Expected from caller: die, usage_die, info, need_val, PI_PILOT_HOME (and resolve_repo,
@@ -161,7 +162,9 @@ _verdict_single() { # repo name outcome replace tags_json note
   metas=$(_teammate_metas "$repo" "$name")
   [ -n "$metas" ] || die "unknown teammate '$name' in repo $repo (no runs in $PI_PILOT_HOME/logs/$repo)"
   first=$(printf '%s\n' "$metas" | head -n 1)
+  # shellcheck disable=SC1090 # a run file
   model=$( . "$first"; printf '%s' "${MODEL:-}" )
+  # shellcheck disable=SC1090
   role=$( . "$first"; printf '%s' "${ROLE:-}" )
   [ -n "$model" ] && [ -n "$role" ] || die "teammate '$name' has no model or role recorded in $first"
   while IFS= read -r meta; do

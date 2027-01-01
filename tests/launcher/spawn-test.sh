@@ -1,4 +1,6 @@
 #!/bin/bash
+# shellcheck disable=SC2086 # $T is a list of options
+# shellcheck disable=SC2030,SC2031 # variables set for one subshell only
 . "$(dirname "$0")/helper.sh"
 
 echo "== exit code propagation and failure detection (foreground)"
@@ -202,7 +204,7 @@ rm -f "$B/auth-llama.cpp" "$B/auth-reason-llama.cpp"
 
 echo "== repo name collision"
 mkrepo "$WORK/repos/other/app"
-cd "$WORK/repos/other/app"
+cd "$WORK/repos/other/app" || exit 1
 "$PW" spawn col $T >/dev/null 2>&1; check "second repo with same name refused" 65 "$?"
 check "no branch created on refusal" no "$(truthy git show-ref --verify --quiet refs/heads/agent/col)"
 

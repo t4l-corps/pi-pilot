@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2086 # $T is a list of options
 . "$(dirname "$0")/helper.sh"
 
 echo "== teammates: roles"
@@ -11,6 +12,7 @@ check "researcher read access" read "$(tj r1 | jq -r .access)"
 check "researcher tools" yes "$(truthy grep -qE -- '--tools read,bash,grep,find,ls( |$)' "$B/last-pi-args")"
 check "system prompt file passed" yes "$(truthy grep -qF -- "--append-system-prompt $PI_PILOT_HOME/teams/app/r1/system.md" "$B/last-pi-args")"
 check "default model from tier" yes "$(truthy grep -qF -- '--model opencode-go/glm-5.3-flash' "$B/last-pi-args")"
+# shellcheck disable=SC2012 # the newest file; its name has no spaces
 check "message became task copy" yes "$(truthy grep -qx 'where is x?' "$(ls -t "$PI_PILOT_HOME"/tasks/app/r1-*.md | head -n 1)")"
 "$PW" spawn i1 --task "$TT" --model opencode-go/glm-5.3-flash >/dev/null 2>&1
 check "no --role on change task = implementer" implementer "$(tj i1 | jq -r .role)"
@@ -36,7 +38,7 @@ check "clean removes teammate dir" no "$(truthy test -d "$PI_PILOT_HOME/teams/ap
 echo "== teammates: turns"
 : > "$B/pi-calls"
 "$PW" spawn r2 --role researcher --message "q1" >/dev/null 2>&1
-out=$("$PW" send r2 --message "q2" 2>&1); check "send exit 0" 0 "$?"
+"$PW" send r2 --message "q2" >/dev/null 2>&1; check "send exit 0" 0 "$?"
 check "send reuses session" 1 "$(grep -oE -- '--session-id [^ ]+' "$B/pi-calls" | sort -u | wc -l | tr -d ' ')"
 check "two pi calls" 2 "$(wc -l < "$B/pi-calls" | tr -d ' ')"
 check "turn count" 2 "$(tj r2 | jq -r .turns)"

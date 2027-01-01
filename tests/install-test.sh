@@ -73,7 +73,7 @@ inst; inst --copy; inst; inst --copy; inst
 check "repo files unchanged" "$repo_state_before" "$(repo_snapshot)"
 check "no nested skill dir in repo" no "$([ -e "$REPO_DIR/skill/pi-pilot/pi-pilot" ] && echo yes || echo no)"
 check "skills dir has only the skill" pi-pilot "$(ls "$H/.claude/skills")"
-check "backups are unique" 4 "$(ls "$H/.pi-pilot/backups" | grep -c '^skills-pi-pilot\.')"
+check "backups are unique" 4 "$(find "$H/.pi-pilot/backups" -mindepth 1 -maxdepth 1 -name 'skills-pi-pilot.*' | wc -l | tr -d ' ')"
 
 echo "== settings.json edge cases"
 new_home
@@ -129,8 +129,8 @@ new_home
 echo '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"other-hook"}]}],"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"x"}]}]}}' > "$H/.claude/settings.json"
 inst; check "hook install exit 0" 0 "$?"
 S="$H/.claude/settings.json"
-check "hook command" "$H/.local/bin/pi-pilot hook session-start" "$(jq -r "$ours[0].command" "$S")"
-check "hook timeout" 20 "$(jq -r "$ours[0].timeout" "$S")"
+check "hook command" "$H/.local/bin/pi-pilot hook session-start" "$(jq -r "${ours}[0].command" "$S")"
+check "hook timeout" 20 "$(jq -r "${ours}[0].timeout" "$S")"
 check "other SessionStart hook kept" other-hook "$(jq -r '.hooks.SessionStart[0].hooks[0].command' "$S")"
 check "PreToolUse kept" x "$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$S")"
 check "permissions still added" '["~/.pi-pilot"]' "$(jq -c .permissions.additionalDirectories "$S")"
@@ -182,7 +182,7 @@ mkdir -p "$WORK/src"
 for f in bin lib skill roles extensions scripts install.sh models.default.conf VERSION; do
   cp -R "$REPO_DIR/$f" "$WORK/src/"
 done
-( cd "$WORK/src"
+( cd "$WORK/src" || exit 1
   git init -q -b main
   git -c user.name=t -c user.email=t@t add -A
   git -c user.name=t -c user.email=t@t commit -q -m init

@@ -84,6 +84,7 @@ run() {
 have() { command -v "$1" >/dev/null 2>&1; }
 
 # Displays a path with $HOME abbreviated to ~ (the form Claude Code settings use).
+# shellcheck disable=SC2088 # a literal ~ is the result
 tilde() { case "$1" in "$HOME"/*) printf '~/%s' "${1#"$HOME"/}" ;; *) printf '%s' "$1" ;; esac; }
 
 # The target must not exist: `mv` into an existing directory (or a symlink to one, such as
