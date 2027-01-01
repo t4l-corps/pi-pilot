@@ -1384,8 +1384,22 @@ cmd_clean() {
     if [ -n "$tips" ]; then
       others=$(git -C "$REPO_ROOT" for-each-ref --format='%(refname)' refs/heads 2>/dev/null | grep -vc '^refs/heads/agent/')
       [ "$others" -gt 0 ] || die "no non-agent local branch to verify integration against (use --force to discard)"
+      # The commits a teammate started from (.base in teammate.json) are not its own work, so they do
+      # not count, unless its branch is the only one left that holds them.
+      local tj b base_sha contains=""
+      tj="$(team_dir "$REPO_NAME" "$worker")/teammate.json"
+      if [ -f "$tj" ]; then
+        b=$(jq -r '.base' "$tj" 2>/dev/null); b="${b##*@}"
+        printf '%s' "$b" | grep -Eq '^[0-9a-f]{40}$' || b=""
+        [ -n "$b" ] && contains=$(git -C "$REPO_ROOT" for-each-ref --contains "$b" --format='%(refname)' refs/heads 2>/dev/null)
+      fi
+      if [ -n "$contains" ] && printf '%s\n' "$contains" | grep -Fxqv -- "refs/heads/$BRANCH"; then
+        base_sha="$b"
+      else
+        base_sha=""
+      fi
       # shellcheck disable=SC2086
-      unmerged=$(git -C "$REPO_ROOT" rev-list $tips --not --exclude='agent/*' --branches) \
+      unmerged=$(git -C "$REPO_ROOT" rev-list $tips --not --exclude='agent/*' --branches $base_sha) \
         || die "cannot verify integration of $BRANCH (git rev-list failed); refusing without --force"
       unmerged=$(printf '%s' "$unmerged" | grep -c .)
       [ "$unmerged" = "0" ] || die "$BRANCH has $unmerged commit(s) not integrated into any non-agent branch (use --force to discard)"

@@ -241,6 +241,50 @@ gitc merge -q --no-ff "$(git -C "$W" rev-parse HEAD)" -m m2
 "$PW" clean ig >/dev/null 2>&1; check "cleans once everything is integrated" 0 "$?"
 check "branch removed" no "$(truthy git show-ref --verify --quiet refs/heads/agent/ig)"
 
+echo "== clean ignores the commits a teammate started from"
+mode success
+cd "$WORK/repos/app" || exit 1
+# par commits its work; kid is spawned from agent/par and makes none. hello.txt, which fake pi
+# writes, is already in main, so par needs a file of its own.
+"$PW" spawn par $T >/dev/null 2>&1
+par_wt="$PI_PILOT_HOME/worktrees/app/par"
+echo par >"$par_wt/par.txt"
+git -C "$par_wt" add -A && gitc -C "$par_wt" commit -qm par
+par_sha=$(git -C "$par_wt" rev-parse --verify --quiet HEAD)
+check "par is ahead of main" 1 "$(git -C "$par_wt" rev-list --count main..HEAD)"
+"$PW" spawn kid $T --base agent/par >/dev/null 2>&1
+K="$PI_PILOT_HOME/worktrees/app/kid"
+git -C "$K" clean -fdq
+"$PW" clean kid >/dev/null 2>&1; check "clean kid with no own commits exits 0" 0 "$?"
+check "agent/kid removed" no "$(truthy git show-ref --verify --quiet refs/heads/agent/kid)"
+check "agent/par unchanged" "$par_sha" "$(git -C "$WORK/repos/app" rev-parse --verify agent/par)"
+# A kid with one commit of its own still must be refused. The kid inherits par's
+# files, so fake pi's rewrite of hello.txt is not a change: add a distinct file.
+"$PW" spawn kid2 $T --base agent/par >/dev/null 2>&1
+kid2_wt="$PI_PILOT_HOME/worktrees/app/kid2"
+echo kid2change > "$kid2_wt/mine.txt"
+git -C "$kid2_wt" add -A && gitc -C "$kid2_wt" commit -qm kid2commit
+"$PW" clean kid2 >/dev/null 2>&1; check "clean kid2 with own commit exits 65" 65 "$?"
+"$PW" clean kid2 --force >/dev/null 2>&1
+# A malformed teammate.json disables the base protection, so the commits the child
+# started from count as its own unmerged work and it is refused.
+"$PW" spawn kid3 $T --base agent/par >/dev/null 2>&1
+kid3_wt="$PI_PILOT_HOME/worktrees/app/kid3"
+git -C "$kid3_wt" clean -fdq
+printf 'not json' > "$PI_PILOT_HOME/teams/app/kid3/teammate.json"
+"$PW" clean kid3 >/dev/null 2>&1; check "clean kid3 with bad teammate.json exits 65" 65 "$?"
+check "agent/kid3 kept after refusal" yes "$(truthy git show-ref --verify --quiet refs/heads/agent/kid3)"
+"$PW" clean kid3 --force >/dev/null 2>&1
+# After the parent is gone, agent/kid4 holds the only copy of the base commit, so the
+# base protection is disabled and the child is refused as the sole keeper of it.
+"$PW" spawn kid4 $T --base agent/par >/dev/null 2>&1
+kid4_wt="$PI_PILOT_HOME/worktrees/app/kid4"
+git -C "$kid4_wt" clean -fdq
+"$PW" clean par --force >/dev/null 2>&1
+"$PW" clean kid4 >/dev/null 2>&1; check "clean kid4 after parent removed exits 65" 65 "$?"
+check "agent/kid4 kept after refusal" yes "$(truthy git show-ref --verify --quiet refs/heads/agent/kid4)"
+for w in par kid kid2 kid3 kid4; do "$PW" clean "$w" --force >/dev/null 2>&1; done
+
 echo "== zero-data-retention policy"
 mkrepo "$WORK/repos/acme-api"
 (cd "$WORK/repos/acme-api" && "$PW" spawn z --task "$WORK/task.md" --model opencode-go/grok-4.7 >/dev/null 2>&1); check "ZDR repo by name substring" 65 "$?"
