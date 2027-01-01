@@ -30,6 +30,8 @@ PI_PILOT_ZDR_MODELS="${PI_PILOT_ZDR_MODELS:-glm-5.3-flash glm-5.3 kimi-k3.1-pro 
 # shellcheck disable=SC2034 # read in pi-pilot-common.sh
 STARTUP_GRACE_SECONDS=30
 DEFAULT_LIMITS=5,10,13
+# shellcheck disable=SC2034 # read in the libraries
+STATE_DIR="$PI_PILOT_HOME/state"
 PROG="pi-pilot"
 
 usage() {

@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # pi-pilot teammates library: spawn, send, status, wait, and show.
-# Uses pi-pilot-common.sh and pi-pilot-run.sh; loads the models library when it needs it.
+# Uses pi-pilot-common.sh and, loaded later, _go_resets_human of pi-pilot-update.sh; loads the
+# models and ratings libraries when it needs them. Each turn runs in `pi-pilot _run` (cmd_run).
 # Sourced by bin/pi-pilot. bash 3.2-compatible.
 
 # ---------------------------------------------------------------- spawn

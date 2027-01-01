@@ -7,18 +7,7 @@
 
 PI_PILOT_UPDATE_INTERVAL="${PI_PILOT_UPDATE_INTERVAL:-86400}"
 PI_PILOT_FETCH_TIMEOUT="${PI_PILOT_FETCH_TIMEOUT:-15}"
-STATE_DIR="$PI_PILOT_HOME/state"
 NOTICE_INTERVAL=86400
-
-# The worker contract: PI_PILOT_CONTRACT, the installed skill, or the copy that comes with pi-pilot.
-contract_path() {
-  local f="$PI_PILOT_CONTRACT" d
-  if [ -z "$f" ]; then
-    f="$HOME/.claude/skills/pi-pilot/worker-contract.md"
-    if [ ! -f "$f" ] && d=$(asset_dir); then f="$d/skill/pi-pilot/worker-contract.md"; fi
-  fi
-  printf '%s\n' "$f"
-}
 
 read_version() { tr -d ' \n' < "$1/VERSION"; } # repo
 
@@ -104,6 +93,7 @@ _go_resets_human() { # ISO timestamp -> "YYYY-MM-DD HH:MM UTC"
 
 _model_notices() {
   load_models_lib 2>/dev/null || return 0
+  # shellcheck disable=SC2034 # the models library reads it
   local PI_PILOT_CATALOG_NO_REBUILD=1
   local n="" notices="" rule prov spec bs spent amount pct reset start reason win winpct winreset
   while read -r rule prov spec; do
@@ -121,6 +111,7 @@ _model_notices() {
     fi
     bs=$(budget_status "$prov" 2>/dev/null)
     [ "$bs" = none ] && continue
+    # shellcheck disable=SC2034 # fields that are not used here
     read -r spent amount pct reset start < <(echo "$bs")
     [ "$pct" -ge 80 ] || continue
     n=$(daily_notice "budget-$prov" "$prov at $pct% of its $amount USD budget (resets $reset)")

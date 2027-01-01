@@ -175,6 +175,22 @@ inst --copy; inst --post-update
 check "post-update keeps copy mode" "MODE=copy" "$(sed -n 2p "$H/.pi-pilot/install.env")"
 check "post-update keeps the copy" no "$([ -L "$H/.local/bin/pi-pilot" ] && echo yes || echo no)"
 
+echo "== the installed launcher finds its libraries"
+runs() { env -u PI_PILOT_REPO_DIR HOME="$H" PI_PILOT_HOME="$H/.pi-pilot" "$@" 2>&1; }
+version="pi-pilot $(cat "$REPO_DIR/VERSION")"
+new_home; inst
+check "symlink" yes "$(runs "$H/.local/bin/pi-pilot" version | grep -qF "$version" && echo yes || echo no)"
+ln -s "$H/.local/bin/pi-pilot" "$H/again"
+check "symlink to the symlink" yes "$(runs "$H/again" version | grep -qF "$version" && echo yes || echo no)"
+check "by name, from PATH" yes "$(cd / && runs env PATH="$H/.local/bin:$PATH" pi-pilot version | grep -qF "$version" && echo yes || echo no)"
+new_home; inst --copy
+check "copy" yes "$(runs "$H/.local/bin/pi-pilot" version | grep -qF "$version" && echo yes || echo no)"
+echo "REPO_DIR=$H/gone" > "$H/.pi-pilot/install.env"
+out=$(runs "$H/.local/bin/pi-pilot" status); check "copy without its clone exits 65" 65 "$?"
+check "copy without its clone says what to do" yes "$(grep -q 'run install.sh again' <<<"$out" && echo yes || echo no)"
+out=$(runs "$H/.local/bin/pi-pilot" hook session-start); check "the hook stays silent: exit" 0 "$?"
+check "the hook stays silent: output" "" "$out"
+
 echo "== get.sh"
 # Build a local source repository: latest release v0.9.0, then an unreleased commit.
 rm -rf "$WORK/src"

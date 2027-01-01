@@ -2,7 +2,8 @@
 # pi-pilot shared helpers: messages, limits, roles, repository names, processes, and the policy
 # of private repositories.
 # shellcheck disable=SC2034 # the other libraries read what these functions set
-# Sourced by bin/pi-pilot. bash 3.2-compatible.
+# Uses usage and asset_dir of bin/pi-pilot; loads the models library when it needs it.
+# Sourced by bin/pi-pilot before the other libraries. bash 3.2-compatible.
 
 die() { echo "$PROG: error: $*" >&2; exit 65; }
 usage_die() { echo "$PROG: $*" >&2; usage >&2; exit 64; }
@@ -208,6 +209,16 @@ set_paths() { # repo worker
   STATE_PREFIX="$LOG_DIR/$2"
   BRANCH="agent/$2"
   TMUX_SESSION=$(printf 'pi-%s-%s' "$1" "$2" | tr '.:' '__')
+}
+
+# The worker contract: PI_PILOT_CONTRACT, the installed skill, or the copy that comes with pi-pilot.
+contract_path() {
+  local f="$PI_PILOT_CONTRACT" d
+  if [ -z "$f" ]; then
+    f="$HOME/.claude/skills/pi-pilot/worker-contract.md"
+    if [ ! -f "$f" ] && d=$(asset_dir); then f="$d/skill/pi-pilot/worker-contract.md"; fi
+  fi
+  printf '%s\n' "$f"
 }
 
 # ---------------------------------------------------------------- process ownership
