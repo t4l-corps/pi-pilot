@@ -327,7 +327,7 @@ skill/pi-pilot/research-template.md
 scripts/post-update                migration step run after update
 install.sh                         installer / uninstaller
 get.sh                             one-line installer: clones the latest release and runs install.sh
-tests/run.sh, tests/fake-pi        launcher regression tests
+tests/run.sh, tests/launcher/      launcher regression tests, one file per area
 tests/models-test.sh               model library tests
 tests/ratings-test.sh              ratings library tests
 tests/install-test.sh              installer scenario tests

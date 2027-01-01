@@ -110,6 +110,8 @@ tests/install-test.sh
 tests/conventions-test.sh
 ```
 
+`tests/run.sh` runs the launcher tests in `tests/launcher/`, one file per area. While you work on one, run only its file, for example `tests/launcher/clean-test.sh`. Each file has its own setup from `helper.sh` and must pass alone.
+
 ## Style
 
 - Keep bash 3.2 compatibility.

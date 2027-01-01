@@ -36,8 +36,11 @@ policy_file() {
 _policy_rules() {
   local f auto="$STATE_DIR/auto-tiers"
   f=$(policy_file)
-  if [ -f "$f" ]; then sed 's/#.*//' "$f" | awk 'NF'; fi
-  if [ "${_POLICY_FILE_ONLY:-0}" != 1 ] && [ -f "$auto" ]; then cat "$auto"; fi
+  # Readers stop at the first match; where SIGPIPE is ignored, the writer would print an error.
+  {
+    if [ -f "$f" ]; then sed 's/#.*//' "$f" | awk 'NF'; fi
+    if [ "${_POLICY_FILE_ONLY:-0}" != 1 ] && [ -f "$auto" ]; then cat "$auto"; fi
+  } 2>/dev/null
 }
 
 auto_tiers_enabled() {
