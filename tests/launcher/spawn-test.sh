@@ -272,4 +272,33 @@ NH="$WORK/newhome"; mkdir -p "$NH"
 check "default state dir" "$NH/.pi-pilot" "$(env -u PI_PILOT_HOME HOME="$NH" "$PW" _home)"
 check "PI_PILOT_HOME honoured" "$WORK/otherhome" "$(PI_PILOT_HOME="$WORK/otherhome" "$PW" _home)"
 
+echo "== worker contract without the skill"
+mode success
+contract_used() { # label; spawns and sends with HOME="$CH"
+  (unset PI_PILOT_CONTRACT; HOME="$CH" "$2" spawn "$1" $T >/dev/null 2>&1); check "contract $1 spawn" 0 "$?"
+  grep -oE -- '--append-system-prompt [^ ]*worker-contract.md' "$B/last-pi-args" | sed 's/.* //'
+}
+CH="$WORK/contract-home"; mkdir -p "$CH"
+shipped="$REPO_DIR/skill/pi-pilot/worker-contract.md"
+out=$(contract_used noskill "$PW"); check "no skill uses the shipped contract" "PASS contract noskill spawn
+$shipped" "$out"
+(unset PI_PILOT_CONTRACT; HOME="$CH" "$PW" send noskill --message "more" >/dev/null 2>&1); check "send without the skill" 0 "$?"
+check "send uses the shipped contract" yes "$(truthy grep -qF -- "--append-system-prompt $shipped" "$B/last-pi-args")"
+# A --copy install: the launcher is not in the clone, install.env says where the clone is.
+mkdir -p "$CH/bin"; cp "$PW" "$CH/bin/pi-pilot"
+saved_env=$(cat "$PI_PILOT_HOME/install.env" 2>/dev/null)
+printf 'REPO_DIR=%s\n' "$REPO_DIR" > "$PI_PILOT_HOME/install.env"
+out=$(contract_used copied "$CH/bin/pi-pilot"); check "copied launcher uses the shipped contract" "PASS contract copied spawn
+$shipped" "$out"
+if [ -n "$saved_env" ]; then printf '%s\n' "$saved_env" > "$PI_PILOT_HOME/install.env"; else rm -f "$PI_PILOT_HOME/install.env"; fi
+mkdir -p "$CH/.claude/skills/pi-pilot"; cp "$shipped" "$CH/.claude/skills/pi-pilot/"
+out=$(contract_used skill "$PW"); check "the installed skill comes first" "PASS contract skill spawn
+$CH/.claude/skills/pi-pilot/worker-contract.md" "$out"
+cp "$shipped" "$WORK/my-worker-contract.md"
+(export PI_PILOT_CONTRACT="$WORK/my-worker-contract.md"; HOME="$CH" "$PW" spawn own $T >/dev/null 2>&1)
+check "PI_PILOT_CONTRACT wins" yes "$(truthy grep -qF -- "--append-system-prompt $WORK/my-worker-contract.md" "$B/last-pi-args")"
+(export PI_PILOT_CONTRACT="$WORK/nope.md"; "$PW" spawn nocontract $T >/dev/null 2>&1); check "a missing PI_PILOT_CONTRACT is an error" 65 "$?"
+check "the contract names no orchestrator" no "$(truthy grep -qi 'claude' "$shipped")"
+for w in noskill copied skill own; do "$PW" clean "$w" --force >/dev/null 2>&1; done
+
 finish

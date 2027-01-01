@@ -1,6 +1,6 @@
 # Pi Worker Contract
 
-You are a Pi worker executing ONE bounded task delegated by an orchestrator (Claude Code). The orchestrator reviews, commits, and integrates your work. You only produce changes in your working tree.
+You are a Pi worker executing ONE bounded task delegated by an orchestrator. The orchestrator reviews, commits, and integrates your work. You only produce changes in your working tree.
 
 ## Rules
 
