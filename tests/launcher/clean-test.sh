@@ -18,6 +18,13 @@ check "status --repo other-repo stderr skipped 2" yes "$(truthy grep -qF 'skippe
 mkdir -p "$PI_PILOT_HOME/worktrees/app/team-only" "$PI_PILOT_HOME/teams/app/team-only"
 printf '{"role":"critic","turns":1}' > "$PI_PILOT_HOME/teams/app/team-only/teammate.json"
 out3=$("$PW" status 2>/dev/null)
+sj() { "$PW" status --json "$@" 2>/dev/null | jq -c "$q"; }
+q='.[] | select(.worker == "real") | [.repo, .role, .turns, .state, .exit_code, .model, .changed_files]'
+check "status json worker" '["app","implementer",1,"finished",0,"opencode-go/glm-5.3-flash",1]' "$(sj)"
+q='.[] | select(.worker == "team-only") | [.role, .turns, .state, .exit_code, .model, .summary]'
+check "status json unknown values are null" '["critic",1,"none",null,null,null]' "$(sj)"
+q=.; check "status json without workers" '[]' "$(sj --repo other-repo)"
+check "status json without a worktrees folder" '[]' "$(PI_PILOT_HOME="$WORK/nohome" "$PW" status --json 2>&1 | jq -c .)"
 check "status lists a teammate-only worker" yes "$(truthy grep -qE '^app +team-only +critic ' <<< "$out3")"
 "$PW" clean real --force >/dev/null 2>&1
 rm -rf "$PI_PILOT_HOME/worktrees/app/phantom" "$PI_PILOT_HOME/worktrees/app/team-only" "$PI_PILOT_HOME/teams/app/team-only" "$PI_PILOT_HOME/worktrees/other-repo"

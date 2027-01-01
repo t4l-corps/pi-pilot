@@ -40,11 +40,11 @@ Usage:
   $PROG verdict <teammate> --outcome accepted|partial|rejected [--tag <t>]... [--note <text>] [--replace] [--repo <name>]
   $PROG send <name> (--message <text> | --file <f>) [--repo <name>] [--limits <warn,cut,kill>|off] [--tmux]
   $PROG show <name> [--turn N | --all] [--repo <name>]
-  $PROG status [--repo <name>]
+  $PROG status [--repo <name>] [--json]
   $PROG wait <name> [--repo <name>]
   $PROG clean <name> [--repo <name>] [--force]
   $PROG prune [--repo <name>] [--older-than <days>] [--dry-run]
-  $PROG usage [--repo <name>] [--since <YYYY-MM-DD>] [--provider <p>]
+  $PROG usage [--repo <name>] [--since <YYYY-MM-DD>] [--provider <p>] [--sort runs|cost|name] [--json]
   $PROG models [list] [--tier <t>]
   $PROG models --role <r>
   $PROG models suggest <role> [--repo <name>]
@@ -1149,16 +1149,30 @@ write_summary() { # code failure [violation]
 # ---------------------------------------------------------------- status
 
 cmd_status() {
-  local only_repo=""
+  local only_repo="" json=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --repo) need_val "$@"; only_repo="$2"; shift 2 ;;
+      --json) json=1; shift ;;
       -h|--help) usage; exit 0 ;;
       *) usage_die "unknown argument: $1" ;;
     esac
   done
+  if [ "$json" -eq 1 ]; then
+    require_cmd jq
+    _status_rows json | jq -s .
+  else
+    _status_rows text
+  fi
+}
+
+_status_rows() { # text|json; reads only_repo from cmd_status. json prints one object per worker
+  local format="$1"
   local root="$PI_PILOT_HOME/worktrees" any=0 repo_dir wt repo worker state ts model changed role turns tj skipped=0 is_worker
-  [ -d "$root" ] || { echo "no workers"; return 0; }
+  if [ ! -d "$root" ]; then
+    [ "$format" = json ] || echo "no workers"
+    return 0
+  fi
   for repo_dir in "$root"/*; do
     [ -d "$repo_dir" ] || continue
     repo=$(basename "$repo_dir")
@@ -1174,10 +1188,10 @@ cmd_status() {
       [ "$is_worker" -eq 0 ] && { skipped=$((skipped + 1)); continue; }
       role="-"; turns="-"
       [ -f "$tj" ] && { role=$(jq -r .role "$tj"); turns=$(jq -r .turns "$tj"); }
-      if [ "$any" -eq 0 ]; then
+      if [ "$any" -eq 0 ] && [ "$format" = text ]; then
         printf '%-20s %-20s %-20s %-12s %-10s %-34s %-8s %s\n' REPO WORKER ROLE TURNS STATE MODEL CHANGED SUMMARY
-        any=1
       fi
+      any=1
       state=$(worker_state)
       [ "$state" = "finished" ] && state="exit:$(cat "$STATE_PREFIX.exit")"
       ts=""; model="?"
@@ -1186,11 +1200,20 @@ cmd_status() {
         model=$(sed -n "s/^MODEL=//p" "$STATE_PREFIX-$ts.meta")
       fi
       changed=$(git --no-optional-locks -C "$wt" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+      if [ "$format" = json ]; then
+        jq -n --arg repo "$repo" --arg worker "$worker" --arg role "$role" --arg turns "$turns" --arg state "$state" \
+          --arg model "$model" --arg changed "$changed" --arg summary "${ts:+$STATE_PREFIX-$ts.summary.md}" '
+          def known: if . == "" or . == "-" or . == "?" or . == "null" then null else . end;
+          {repo: $repo, worker: $worker, role: ($role | known), turns: ($turns | known | if . then tonumber else . end),
+           state: (if $state | startswith("exit:") then "finished" else $state end), exit_code: (if $state | startswith("exit:") then ($state[5:] | tonumber? // null) else null end),
+           model: ($model | known), changed_files: ($changed | tonumber), summary: ($summary | known)}'
+        continue
+      fi
       printf '%-20s %-20s %-20s %-12s %-10s %-34s %-8s %s\n' "$repo" "$worker" "$role" "$turns" "$state" "$model" "$changed" \
         "${ts:+$STATE_PREFIX-$ts.summary.md}"
     done
   done
-  [ "$any" -eq 1 ] || echo "no workers"
+  [ "$any" -eq 1 ] || [ "$format" = json ] || echo "no workers"
   if [ "$skipped" -gt 0 ]; then
     echo "pi-pilot: skipped $skipped directories under $root that are not pi-pilot workers" >&2
   fi
@@ -1529,12 +1552,16 @@ cmd_prune() {
 # ---------------------------------------------------------------- usage
 
 cmd_usage() {
-  local repo_filter="" since="" provider_filter=""
+  local repo_filter="" since="" provider_filter="" sort=name json=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --repo) need_val "$@"; repo_filter="$2"; shift 2 ;;
       --since) need_val "$@"; since="$2"; shift 2 ;;
       --provider) need_val "$@"; provider_filter="$2"; shift 2 ;;
+      --sort)
+        need_val "$@"; sort="$2"; shift 2
+        case "$sort" in runs|cost|name) ;; *) usage_die "--sort must be runs, cost or name" ;; esac ;;
+      --json) json=1; shift ;;
       -h|--help) usage; exit 0 ;;
       *) usage_die "unknown argument: $1" ;;
     esac
@@ -1546,8 +1573,33 @@ cmd_usage() {
     esac
   fi
 
+  if [ "$json" -eq 1 ]; then
+    require_cmd jq
+    { _usage_runs; _usage_budgets; } | jq -Rn --arg repo "$repo_filter" --arg since "$since" --arg provider "$provider_filter" '
+      def known: if . == "" or . == "?" then null else . end;
+      def num: if . == null or . == "" then null else tonumber end;
+      def sums: {runs: (.[2] | num), input_tokens: (.[3] | num), output_tokens: (.[4] | num), cost_usd: (.[5] | num)};
+      [inputs | split("\t")] as $rows
+      | def group($kind): [$rows[] | select(.[0] == $kind) | {name: (.[1] | known)} + sums];
+      {filters: {repo: ($repo | known), since: ($since | known), provider: ($provider | known)},
+       total: ([$rows[] | select(.[0] == "total") | sums][0] // {runs: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0}),
+       repos: group("repo"), models: group("model"), months: group("month"),
+       failures: [$rows[] | select(.[0] == "failure") | {exit_code: (.[1] | num), runs: (.[2] | num)}],
+       budgets: [$rows[] | select(.[0] == "budget")
+         | {provider: .[1], kind: .[2], percent: (.[3] | num), resets: (.[4] | known), window: (.[5] | known),
+            spent_usd: (.[6] | num), amount_usd: (.[7] | num), period_start: (.[8] | known), estimated_runs: (.[9] | num)}]}'
+  else
+    _usage_runs
+    [ ! -d "$PI_PILOT_HOME/logs" ] || _usage_budgets
+  fi
+}
+
+_usage_runs() { # reads the options of cmd_usage; with json=1 it prints tab-separated rows
   local root="$PI_PILOT_HOME/logs"
-  [ -d "$root" ] || { echo "no runs"; return 0; }
+  if [ ! -d "$root" ]; then
+    [ "$json" -eq 1 ] || echo "no runs"
+    return 0
+  fi
 
   local repo_dir repo sum
   {
@@ -1560,7 +1612,7 @@ cmd_usage() {
         printf '%s\t%s\n' "$repo" "$sum"
       done
     done
-  } | awk -F'\t' -v since="$since" -v provider="$provider_filter" '
+  } | awk -F'\t' -v since="$since" -v provider="$provider_filter" -v by="$sort" -v json="$json" '
     function parse_date(ts) {
       return substr(ts, 1, 4) "-" substr(ts, 5, 2) "-" substr(ts, 7, 2)
     }
@@ -1617,6 +1669,27 @@ cmd_usage() {
       }
       return n
     }
+    # Names in order, or the highest runs or cost first and then by name.
+    function sort_by(names, runs, cost, dst,    n, i, j, key) {
+      n = sort_keys(names, dst)
+      if (by == "name") return n
+      for (i = 2; i <= n; i++) {
+        key = dst[i]
+        j = i - 1
+        while (j > 0 && (by == "runs" ? runs[dst[j]] < runs[key] : cost[dst[j]] < cost[key])) {
+          dst[j + 1] = dst[j]
+          j--
+        }
+        dst[j + 1] = key
+      }
+      return n
+    }
+    function row(kind, key, runs, tin, tout, cost) {
+      if (json) printf "%s\t%s\t%d\t%d\t%d\t%.6f\n", kind, key, runs, tin, tout, cost
+      else printf fmt_row, key, runs, tin, tout, cost
+    }
+    function header(kind) { if (!json) printf fmt_hdr, kind, "runs", "in", "out", "cost" }
+    function gap() { if (!json) print "" }
     BEGIN { n = 0 }
     {
       repo = $1
@@ -1655,7 +1728,7 @@ cmd_usage() {
       if (code != 0) f_code[code]++
     }
     END {
-      if (n == 0) { print "no runs"; exit 0 }
+      if (n == 0) { if (!json) print "no runs"; exit 0 }
       width = 5
       for (k in r_runs) if (length(k) > width) width = length(k)
       for (k in m_runs) if (length(k) > width) width = length(k)
@@ -1664,39 +1737,33 @@ cmd_usage() {
       fmt_hdr = "%-" width "s %6s %10s %10s %12s\n"
       fmt_row = "%-" width "s %6d %10d %10d %12.4f\n"
 
-      printf fmt_hdr, "repo", "runs", "in", "out", "cost"
-      nr = sort_keys(r_runs, keys)
-      for (i = 1; i <= nr; i++) {
-        k = keys[i]
-        printf fmt_row, k, r_runs[k], r_in[k], r_out[k], r_cost[k]
-      }
-      printf fmt_row, "total", t_runs, t_in, t_out, t_cost
+      header("repo")
+      nr = sort_by(r_runs, r_runs, r_cost, keys)
+      for (i = 1; i <= nr; i++) { k = keys[i]; row("repo", k, r_runs[k], r_in[k], r_out[k], r_cost[k]) }
+      row("total", "total", t_runs, t_in, t_out, t_cost)
 
-      print ""
-      printf fmt_hdr, "model", "runs", "in", "out", "cost"
-      nr = sort_keys(m_runs, keys)
-      for (i = 1; i <= nr; i++) {
-        k = keys[i]
-        printf fmt_row, k, m_runs[k], m_in[k], m_out[k], m_cost[k]
-      }
+      gap()
+      header("model")
+      nr = sort_by(m_runs, m_runs, m_cost, keys)
+      for (i = 1; i <= nr; i++) { k = keys[i]; row("model", k, m_runs[k], m_in[k], m_out[k], m_cost[k]) }
 
-      print ""
-      printf fmt_hdr, "month", "runs", "in", "out", "cost"
+      gap()
+      header("month")
       nr = sort_keys(mo_runs, keys)
-      for (i = 1; i <= nr; i++) {
-        k = keys[i]
-        printf fmt_row, k, mo_runs[k], mo_in[k], mo_out[k], mo_cost[k]
-      }
+      for (i = 1; i <= nr; i++) { k = keys[i]; row("month", k, mo_runs[k], mo_in[k], mo_out[k], mo_cost[k]) }
 
-      print ""
-      print "failures:"
+      gap()
+      if (!json) print "failures:"
       nr = sort_numeric(f_code, keys)
       for (i = 1; i <= nr; i++) {
         k = keys[i]
-        printf "exit %d: %d\n", k, f_code[k]
+        printf (json ? "failure\t%d\t%d\n" : "exit %d: %d\n"), k, f_code[k]
       }
     }
   '
+}
+
+_usage_budgets() { # reads the options of cmd_usage; with json=1 it prints tab-separated rows
   if load_models_lib 2>/dev/null; then
     local rule prov spec bs spent amount pct reset start est any=0
     while read -r rule prov spec; do
@@ -1705,6 +1772,17 @@ cmd_usage() {
       [ -n "$provider_filter" ] && [ "$prov" != "$provider_filter" ] && continue
       bs=$(budget_status "$prov" 2>/dev/null)
       [ "$bs" = none ] && [ "$spec" != go-usage ] && continue
+      if [ "$json" -eq 1 ]; then
+        if [ "$bs" = none ]; then printf 'budget\t%s\tgo-usage\n' "$prov"; continue; fi
+        read -r spent amount pct reset start < <(echo "$bs")
+        if [ "$amount" = go ]; then
+          printf 'budget\t%s\tgo-usage\t%s\t%s\t%s\n' "$prov" "$pct" "$reset" "$start"
+        else
+          read -r _ est < <(provider_spend "$prov" "$start")
+          printf 'budget\t%s\tusd\t%s\t%s\t\t%s\t%s\t%s\t%s\n' "$prov" "$pct" "$reset" "$spent" "${amount%%/*}" "$start" "$est"
+        fi
+        continue
+      fi
       if [ "$any" -eq 0 ]; then echo; echo "budget:"; any=1; fi
       if [ "$bs" = none ]; then printf '%s  go-usage  %s\n' "$prov" "$(go_usage_missing)"; continue; fi
       read -r spent amount pct reset start < <(echo "$bs")

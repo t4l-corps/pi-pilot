@@ -105,7 +105,30 @@ check "usage repo filter total runs" 2 "$(echo "$out" | awk '$1=="total" {print 
 check "usage repo filter no usageother" '' "$(echo "$out" | awk '$1=="usageother" {print $2}')"
 check "usage repo filter failures exit 3" 1 "$(echo "$out" | awk '/^exit 3:/ {print $3}')"
 check "usage repo filter no exit 7" '' "$(echo "$out" | awk '/^exit 7:/ {print $3}')"
+
+echo "== usage --json and --sort"
+# A run without a model or tokens, and a model that is first by name but not by runs or cost.
+printf '# w\n- Exit code: 12\n' > "$PI_PILOT_HOME/logs/usageother/w4-20261021-120000.summary.md"
+printf 'budget\tgithub-copilot\t10/month\nbudget\topencode-go\tgo-usage\n' > "$PI_PILOT_HOME/models.conf"
+export PI_PILOT_CATALOG_NO_REBUILD=1
+uj() { "$PW" usage --json "$@" 2>/dev/null | jq -c "$q"; }
+q='.total | [.runs, .input_tokens, .output_tokens, .cost_usd * 10000 | round]'; check "usage json total" '[4,60,30,6]' "$(uj)"
+q='[.repos[] | [.name, .runs]]'; check "usage json repos" '[["usageapp",2],["usageother",2]]' "$(uj)"
+q='[.models[].name]'
+check "usage json unknown model is null" '[null,"opencode-go/glm-5.3-flash","opencode-go/kimi-k2.7-code"]' "$(uj)"
+check "usage json sort runs, ties by name" '["opencode-go/glm-5.3-flash",null,"opencode-go/kimi-k2.7-code"]' "$(uj --sort runs)"
+check "usage json sort cost" '["opencode-go/glm-5.3-flash","opencode-go/kimi-k2.7-code",null]' "$(uj --sort cost)"
+q='[.months[].name]'; check "usage json months stay in order" '["2026-09","2026-10"]' "$(uj --sort runs)"
+q='[.failures[] | [.exit_code, .runs]]'; check "usage json failures" '[[3,1],[7,1],[12,1]]' "$(uj)"
+q='[.budgets[] | [.provider, .kind, .percent, .amount_usd]]'
+check "usage json budgets" '[["github-copilot","usd",0,10],["opencode-go","go-usage",null,null]]' "$(uj)"
+q='[.filters.repo, .filters.since, .total.runs]'; check "usage json filters" '["usageapp","2026-10-01",1]' "$(uj --repo usageapp --since 2026-10-01)"
+check "usage text sort runs" opencode-go/glm-5.3-flash "$("$PW" usage --sort runs | awk '/^model /{getline; print $1}')"
+"$PW" usage --sort size >/dev/null 2>&1; check "usage bad sort" 64 "$?"
+unset PI_PILOT_CATALOG_NO_REBUILD
 tmp=$(mktemp -d)
+check "usage json without runs" '[0,[]]' "$(PI_PILOT_HOME="$tmp" "$PW" usage --json 2>&1 | jq -c '[.total.runs, .repos]')"
+mkdir "$tmp/logs"; check "usage json with an empty logs folder" '[0,[]]' "$(PI_PILOT_HOME="$tmp" "$PW" usage --json 2>&1 | jq -c '[.total.runs, .repos]')"
 PI_PILOT_HOME="$tmp" "$PW" usage >/dev/null 2>&1; check "usage empty exit" 0 "$?"
 out=$(PI_PILOT_HOME="$tmp" "$PW" usage 2>&1)
 check "usage empty says no runs" yes "$(truthy grep -q '^no runs$' <<< "$out")"
