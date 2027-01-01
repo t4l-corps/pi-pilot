@@ -2,6 +2,8 @@
 
 Thanks for contributing. pi-pilot stays small and its behaviour stays testable, and one maintainer reviews and merges everything, alone.
 
+[docs/internals.md](docs/internals.md) explains how pi-pilot works inside: where each thing is, how to try a change safely, and how to add a command with its test.
+
 ## Workflow at a glance
 
 1. Open or pick an issue.
