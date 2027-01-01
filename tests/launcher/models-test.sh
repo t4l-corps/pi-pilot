@@ -311,6 +311,8 @@ check "spawn qualified uses suggest" opencode-go/kimi-k3 "$(jq -r .model "$PI_PI
 check "spawn says suggest" yes "$(printf '%s' "$out" | grep -q 'model: opencode-go/kimi-k3 (suggest:' && echo yes || echo no)"
 out=$("$PW" models suggest implementer 2>&1); check "models suggest cli rc" 0 "$?"
 check "models suggest cli pick" "pick: opencode-go/kimi-k3" "$(printf '%s\n' "$out" | head -n 1)"
+# CI runners and some launchers ignore SIGPIPE: a rule lookup that stops early must not print an error.
+check "no broken pipe error with SIGPIPE ignored" "" "$(trap '' PIPE; "$PW" models suggest implementer 2>&1 | grep -i 'broken pipe')"
 check "models --role table" yes "$("$PW" models --role implementer 2>/dev/null | awk -F'\t' '$1 == "opencode-go/kimi-k3" && $2 == "normal" { f = 1 } END { exit !f }' && echo yes || echo no)"
 mkdir -p "$WORK/oldclone"; echo 0.0.1 > "$WORK/oldclone/VERSION"
 [ -f "$PI_PILOT_HOME/install.env" ] && cp "$PI_PILOT_HOME/install.env" "$WORK/install.env.bak"
