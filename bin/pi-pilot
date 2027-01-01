@@ -1700,8 +1700,9 @@ cmd_usage() {
       [ "$spec" = none ] && continue
       [ -n "$provider_filter" ] && [ "$prov" != "$provider_filter" ] && continue
       bs=$(budget_status "$prov" 2>/dev/null)
-      [ "$bs" = none ] && continue
+      [ "$bs" = none ] && [ "$spec" != go-usage ] && continue
       if [ "$any" -eq 0 ]; then echo; echo "budget:"; any=1; fi
+      if [ "$bs" = none ]; then printf '%s  go-usage  %s\n' "$prov" "$(go_usage_missing)"; continue; fi
       read -r spent amount pct reset start < <(echo "$bs")
       if [ "$amount" = go ]; then
         printf '%s  go-usage  %s  (binding: %s %s%%, resets %s)\n' "$prov" "$(go_usage_line)" "$start" "$pct" "$reset"

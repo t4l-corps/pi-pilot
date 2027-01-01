@@ -85,20 +85,20 @@ cd "$WORK/repos/app" || exit 1
 echo "== spawn go-usage 5h warning"
 # Plant a fixture cache and bind opencode-go to the go-usage budget.
 cat > "$PI_PILOT_HOME/state/go-usage.json" <<'EOF'
-{"usage":{"rolling":{"status":"ok","percent":85,"resetsAt":"2026-11-25T14:00:00Z"},"weekly":{"status":"ok","percent":20,"resetsAt":"2026-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":50,"resetsAt":"2026-11-30T20:09:27.000Z"}}}
+{"usage":{"rolling":{"status":"ok","percent":85,"resetsAt":"2099-11-25T14:00:00Z"},"weekly":{"status":"ok","percent":20,"resetsAt":"2099-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":50,"resetsAt":"2099-11-30T20:09:27.000Z"}}}
 EOF
 "$PW" models set budget opencode-go go-usage >/dev/null 2>&1
 mode success_nochanges
 out=$("$PW" spawn g1 --role researcher --message "test" 2>&1); code=$?
 check "spawn go-usage 5h warning exit 0" 0 "$code"
 check "spawn go-usage 5h warning printed" yes "$(truthy grep -q '5h window at 85%' <<<"$out")"
-check "spawn go-usage warning mentions resets time" yes "$(truthy grep -q 'resets 2026-11-25 14:00 UTC' <<<"$out")"
+check "spawn go-usage warning mentions resets time" yes "$(truthy grep -q 'resets 2099-11-25 14:00 UTC' <<<"$out")"
 check "spawn go-usage warning mentions spend" yes "$(truthy grep -q 'this run spends from it' <<<"$out")"
 "$PW" clean g1 --force >/dev/null 2>&1
 
 # Lower 5h usage: no warning.
 cat > "$PI_PILOT_HOME/state/go-usage.json" <<'EOF'
-{"usage":{"rolling":{"status":"ok","percent":50,"resetsAt":"2026-11-25T14:00:00.000Z"},"weekly":{"status":"ok","percent":90,"resetsAt":"2026-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":95,"resetsAt":"2026-11-30T20:09:27.000Z"}}}
+{"usage":{"rolling":{"status":"ok","percent":50,"resetsAt":"2099-11-25T14:00:00.000Z"},"weekly":{"status":"ok","percent":90,"resetsAt":"2099-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":95,"resetsAt":"2099-11-30T20:09:27.000Z"}}}
 EOF
 out=$("$PW" spawn g2 --role researcher --message "test" 2>&1); code=$?
 check "spawn go-usage 50% no 5h warning exit 0" 0 "$code"
@@ -116,11 +116,11 @@ cp "$REPO_DIR/lib/pi-pilot-ratings.sh" "$WORK/mockrepo/lib/pi-pilot-ratings.sh"
 cat >> "$WORK/mockrepo/lib/pi-pilot-models.sh" <<'EOF'
 
 go_usage_windows() {
-  printf '5h bad 2026-11-25T14:00:00Z\n'
+  printf '5h bad 2099-11-25T14:00:00Z\n'
 }
 EOF
 cat > "$PI_PILOT_HOME/state/go-usage.json" <<'EOF'
-{"usage":{"rolling":{"status":"ok","percent":85,"resetsAt":"2026-11-25T14:00:00Z"},"weekly":{"status":"ok","percent":20,"resetsAt":"2026-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":50,"resetsAt":"2026-11-30T20:09:27.000Z"}}}
+{"usage":{"rolling":{"status":"ok","percent":85,"resetsAt":"2099-11-25T14:00:00Z"},"weekly":{"status":"ok","percent":20,"resetsAt":"2099-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":50,"resetsAt":"2099-11-30T20:09:27.000Z"}}}
 EOF
 "$PW" models set budget opencode-go go-usage >/dev/null 2>&1
 mode success_nochanges
@@ -241,19 +241,19 @@ check "hook budget notice contains % of its" yes "$(truthy grep -q '% of its' <<
 echo "== hook go-usage notices"
 rm -f "$PI_PILOT_HOME/state/notice-budget-opencode-go"*
 cat > "$PI_PILOT_HOME/state/go-usage.json" <<'EOF'
-{"usage":{"rolling":{"status":"ok","percent":85,"resetsAt":"2026-11-25T14:00:00Z"},"weekly":{"status":"ok","percent":20,"resetsAt":"2026-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":50,"resetsAt":"2026-11-30T20:09:27.000Z"}}}
+{"usage":{"rolling":{"status":"ok","percent":85,"resetsAt":"2099-11-25T14:00:00Z"},"weekly":{"status":"ok","percent":20,"resetsAt":"2099-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":50,"resetsAt":"2099-11-30T20:09:27.000Z"}}}
 EOF
 "$PW" models set budget opencode-go go-usage >/dev/null 2>&1
 out=$(PI_PILOT_AUTO_UPDATE=0 "$PW" hook session-start </dev/null 2>&1); code=$?
 check "hook go-usage exit 0" 0 "$code"
 ctx=$(jq -r .hookSpecificOutput.additionalContext <<<"$out" 2>/dev/null)
 check "hook go-usage 5h notice mentions window" yes "$(truthy grep -q 'opencode-go 5h window at 85%' <<<"$ctx")"
-check "hook go-usage 5h notice mentions reset" yes "$(truthy grep -q 'resets 2026-11-25 14:00 UTC' <<<"$ctx")"
+check "hook go-usage 5h notice mentions reset" yes "$(truthy grep -q 'resets 2099-11-25 14:00 UTC' <<<"$ctx")"
 # Old code reported the binding (highest) window, so a month at 50% would be silent.
 check "hook go-usage old code would not warn" no "$(truthy grep -q 'month window at 50%' <<<"$ctx")"
 bad=$(find "$PI_PILOT_HOME/state" -maxdepth 1 -name 'notice-budget-opencode-go*' -name '*:*' 2>/dev/null)
 check "hook go-usage notice state file has no colon" no "$(truthy test -n "$bad")"
-check "hook go-usage notice state file sanitized" yes "$(truthy test -f "$PI_PILOT_HOME/state/notice-budget-opencode-go-5h-2026-11-25T14-00-00Z")"
+check "hook go-usage notice state file sanitized" yes "$(truthy test -f "$PI_PILOT_HOME/state/notice-budget-opencode-go-5h-2099-11-25T14-00-00Z")"
 
 # Same resetsAt: suppressed by daily_notice.
 out2=$(PI_PILOT_AUTO_UPDATE=0 "$PW" hook session-start </dev/null 2>&1)
@@ -263,7 +263,7 @@ check "hook go-usage same resetsAt once" no "$(truthy grep -q '5h window at 85%'
 # New resetsAt for the 5h window: warn again the same day.
 rm -f "$PI_PILOT_HOME/state/notice-budget-opencode-go-5h"*
 cat > "$PI_PILOT_HOME/state/go-usage.json" <<'EOF'
-{"usage":{"rolling":{"status":"ok","percent":85,"resetsAt":"2026-11-25T09:00:00.000Z"},"weekly":{"status":"ok","percent":20,"resetsAt":"2026-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":50,"resetsAt":"2026-11-30T20:09:27.000Z"}}}
+{"usage":{"rolling":{"status":"ok","percent":85,"resetsAt":"2099-11-25T09:00:00.000Z"},"weekly":{"status":"ok","percent":20,"resetsAt":"2099-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":50,"resetsAt":"2099-11-30T20:09:27.000Z"}}}
 EOF
 out3=$(PI_PILOT_AUTO_UPDATE=0 "$PW" hook session-start </dev/null 2>&1)
 ctx3=$(jq -r .hookSpecificOutput.additionalContext <<<"$out3" 2>/dev/null)
@@ -272,13 +272,25 @@ check "hook go-usage new resetsAt warns again" yes "$(truthy grep -q '5h window 
 # Both 5h and week cross the threshold: two notices, 5h first.
 rm -f "$PI_PILOT_HOME/state/notice-budget-opencode-go"*
 cat > "$PI_PILOT_HOME/state/go-usage.json" <<'EOF'
-{"usage":{"rolling":{"status":"ok","percent":85,"resetsAt":"2026-11-25T05:27:44.000Z"},"weekly":{"status":"ok","percent":90,"resetsAt":"2026-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":50,"resetsAt":"2026-11-30T20:09:27.000Z"}}}
+{"usage":{"rolling":{"status":"ok","percent":85,"resetsAt":"2099-11-25T05:27:44.000Z"},"weekly":{"status":"ok","percent":90,"resetsAt":"2099-11-30T00:00:00.000Z"},"monthly":{"status":"ok","percent":50,"resetsAt":"2099-11-30T20:09:27.000Z"}}}
 EOF
 out4=$(PI_PILOT_AUTO_UPDATE=0 "$PW" hook session-start </dev/null 2>&1)
 ctx4=$(jq -r .hookSpecificOutput.additionalContext <<<"$out4" 2>/dev/null)
 check "hook go-usage 5h mentioned" yes "$(truthy grep -q '5h window at 85%' <<<"$ctx4")"
 check "hook go-usage week mentioned" yes "$(truthy grep -q 'week window at 90%' <<<"$ctx4")"
 check "hook go-usage 5h notice first" yes "$(truthy sh -c 'printf "%s" "$1" | tr "\n" " " | grep -q "5h window at 85%.*week window at 90%"' _ "$ctx4")"
+
+echo "== an old go-usage reading"
+rm -f "$PI_PILOT_HOME/state/notice-budget-opencode-go"*
+cat > "$PI_PILOT_HOME/state/go-usage.json" <<'EOF'
+{"usage":{"rolling":{"status":"ok","percent":10,"resetsAt":"2026-12-01T05:27:44.000Z"},"weekly":{"status":"ok","percent":20,"resetsAt":"2026-12-07T00:00:00.000Z"},"monthly":{"status":"ok","percent":90,"resetsAt":"2026-12-08T20:09:27.000Z"}}}
+EOF
+out=$(PI_PILOT_CATALOG_NO_REBUILD=1 "$PW" usage 2>&1)
+check "usage says there is no current reading" yes "$(truthy grep -q '^opencode-go  go-usage  no current reading (5h ?%, week ?%, month ?% (old reading: ' <<<"$out")"
+out=$(PI_PILOT_AUTO_UPDATE=0 "$PW" hook session-start </dev/null 2>&1)
+check "hook does not warn about a window that was reset" no "$(truthy grep -q 'window at 90%' <<<"$out")"
+rm -f "$PI_PILOT_HOME/state/go-usage.json"
+check "usage says there is no reading" yes "$(truthy grep -q '^opencode-go  go-usage  no reading$' <<<"$(PI_PILOT_CATALOG_NO_REBUILD=1 "$PW" usage 2>&1)")"
 
 echo "== hook does not rebuild catalog"
 rm -rf "$PI_PILOT_HOME/state" "$PI_PILOT_HOME/models.conf"
