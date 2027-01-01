@@ -1,0 +1,52 @@
+name: conventions
+
+# Enforces the pull request rules in CONTRIBUTING.md: branch flow and name, title, description and
+# commit messages. The rules live in scripts/conventions/, tested by tests/conventions-test.sh.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pull-request:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      # Untrusted pull request fields go through env, never straight into a script.
+      PR_BASE: ${{ github.event.pull_request.base.ref }}
+      PR_HEAD: ${{ github.event.pull_request.head.ref }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Branch flow, branch name, title and description
+        run: scripts/conventions/check-pr.sh
+
+      - name: Commit messages
+        run: |
+          # Release and sync pull requests carry commits that were already checked on their way into dev.
+          if [[ "$PR_HEAD" == dev || "$PR_HEAD" == main || "$PR_HEAD" == release-please--* ]]; then
+            echo "release or sync pull request: commits were checked before"
+            exit 0
+          fi
+          dir="$(mktemp -d)"
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/commits" --paginate \
+            --jq '.[] | [.sha, (.commit.message | @base64)] | @tsv' >"$dir/commits"
+          status=0
+          while IFS=$'\t' read -r sha message; do
+            printf '%s' "$message" | base64 -d >"$dir/msg"
+            if ! scripts/conventions/check-commit-msg.sh "$dir/msg"; then
+              echo "::error::commit ${sha:0:12} does not follow the commit conventions"
+              status=1
+            fi
+          done <"$dir/commits"
+          exit "$status"

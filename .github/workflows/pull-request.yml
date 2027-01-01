@@ -1,0 +1,43 @@
+name: pull request
+
+# pull_request_target can write to pull requests from forks. For that reason this workflow must never
+# check out or run anything from the pull request, and its fields are only read from environment variables.
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  details:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+    defaults:
+      run:
+        # An explicit bash runs with -eo pipefail, so a failed lookup fails the step.
+        shell: bash
+    steps:
+      - name: Assign the author
+        run: |
+          [[ "$AUTHOR" == *"[bot]" ]] && exit 0
+          gh api -X POST "repos/$REPO/issues/$NUMBER/assignees" -f "assignees[]=$AUTHOR" >/dev/null
+
+      - name: Copy the labels of the issue
+        run: |
+          if [[ ! "$BRANCH" =~ ^[a-z]+/([1-9][0-9]*)- ]]; then
+            echo "the branch name has no issue number: nothing to copy"
+            exit 0
+          fi
+          # Triage labels describe the issue, not the pull request.
+          labels=$(gh api "repos/$REPO/issues/${BASH_REMATCH[1]}" --jq '[.labels[].name | select(IN(
+            "needs-triage", "needs-info", "needs-decision", "duplicate", "invalid", "wontfix") | not)]')
+          [[ "$labels" == "[]" ]] && exit 0
+          jq -n --argjson l "$labels" '{labels: $l}' |
+            gh api -X POST "repos/$REPO/issues/$NUMBER/labels" --input - >/dev/null

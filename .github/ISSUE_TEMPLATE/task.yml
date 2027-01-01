@@ -1,0 +1,84 @@
+name: Task
+description: Setup, documentation, refactors or tests
+type: Task
+labels: ["needs-triage"]
+projects: ["t4l-corps/1"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for **setup, documents, refactors or tests**: work that does not change what pi-pilot does for its users. New behavior is a *Feature*, and something that does not work as documented is a *Bug*.
+
+        **Before you write:** search the [open and closed issues](https://github.com/t4l-corps/pi-pilot/issues?q=is%3Aissue). A security problem goes in private, with *Report a vulnerability*, not here. A maintainer reads every new issue and accepts or rejects it: [what the labels mean](https://github.com/t4l-corps/pi-pilot/blob/main/CONTRIBUTING.md#issues).
+
+        **If an AI agent writes this issue:** fill every section in its order, and keep the headings. Only write what you saw or ran: do not invent steps, versions, errors or file names. Say what you did not check. No personal data, credentials, tokens or server addresses.
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: |
+        What will be different, and why it is needed. One or two sentences.
+
+        Good: "The launcher tests restore a throwaway PI_PILOT_HOME, so runs do not depend on each other."
+        Bad: "Better tests."
+      placeholder: |
+        After this, ..., so that ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: |
+        What is included, as a list. Name the commands, files or behaviors involved.
+      placeholder: |
+        - ...
+        - ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: |
+        What must not be touched or built here.
+    validations:
+      required: false
+
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: |
+        Conditions that can be checked, one per line, starting with "- [ ]". Include edge cases.
+
+        Good: `- [ ] A folder under worktrees/ without a run state is not listed: a check in tests/run.sh`
+        Bad: `- [ ] It works well`
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: verification
+    attributes:
+      label: How to verify
+      description: |
+        Commands to run (test suites or pi-pilot commands) and what their output should show.
+      placeholder: |
+        tests/run.sh
+        pi-pilot spawn scout --role researcher --message "..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: |
+        Section of README.md, CONTRIBUTING.md or skill/SKILL.md, or related issues, as #123.
+    validations:
+      required: false

@@ -32,3 +32,5 @@ jobs:
         run: tests/ratings-test.sh
       - name: Installer tests
         run: tests/install-test.sh
+      - name: Conventions tests
+        run: tests/conventions-test.sh
