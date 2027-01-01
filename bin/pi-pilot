@@ -798,6 +798,7 @@ on_run_signal() { # code
   if [ -n "$RUN_PI_PID" ]; then
     kill -TERM -- "-$RUN_PI_PID" 2>/dev/null || kill -TERM "$RUN_PI_PID" 2>/dev/null
   fi
+  check_turn_scope 2>/dev/null
   write_summary "$1" "interrupted by signal" 2>/dev/null
   finish_run "$1"
   exit "$1"
@@ -902,6 +903,12 @@ cmd_run() {
     set -- "$@" "@$TASK_COPY" "This is turn $TURN. The attached file is the orchestrator's next message; continue from the conversation so far, following the worker contract."
   fi
 
+  if [ "${KIND:-change}" != research ]; then
+    load_scope_lib
+    local scope_dir; scope_dir=$(team_dir "$REPO_NAME" "$WORKER")
+    scope_start "$WT_DIR" "$BASE_SHA" "$scope_dir/scope" > "$scope_dir/scope-start" 2>/dev/null || rm -f "$scope_dir/scope-start"
+  fi
+
   : > "$JSONL"
   # Pi runs in its own session/process group so the whole tree can be terminated together.
   # It writes straight to the log file; progress display (tmux) only tails that file.
@@ -969,6 +976,9 @@ cmd_run() {
       [ "$code" -eq 0 ] && code=3
     fi
   fi
+
+  check_turn_scope
+  case "$SCOPE_REPORT" in *outside"	"*|*forbidden"	"*) [ "$code" -eq 0 ] && code=3 ;; esac
 
   write_summary "$code" "$failure" "$research_violation"
   finish_run "$code"
@@ -1051,6 +1061,22 @@ detect_failure() {
       elif $retry != null then "retries exhausted: \($retry)"
       elif ($settled | not) then "run did not settle (no agent_settled event)"
       else empty end' 2>/dev/null || echo "unparseable event stream"
+}
+
+# Sets SCOPE_REPORT: the files this turn changed against the lists of its task, or of the last turn
+# that had them (see scope_check). Read roles may not change any file, so they have their own check.
+check_turn_scope() {
+  local dir ts
+  local -a tasks=()
+  SCOPE_REPORT=""
+  [ "${KIND:-change}" != research ] || return 0
+  dir=$(team_dir "$REPO_NAME" "$WORKER")
+  while IFS= read -r ts; do
+    [ -n "$ts" ] && tasks+=("$TASK_DIR/$WORKER-$ts.md")
+  done < <(jq -r '.turn_ts | reverse[]' "$dir/teammate.json" 2>/dev/null)
+  SCOPE_REPORT=$(scope_check "$WT_DIR" "$BASE_SHA" "$dir/scope-start" "$TASK_COPY" ${tasks[@]+"${tasks[@]}"} 2>/dev/null) \
+    || SCOPE_REPORT="unchecked	"
+  printf '%s\n' "$SCOPE_REPORT" > "$dir/scope"
 }
 
 write_summary() { # code failure [violation]
@@ -1137,6 +1163,22 @@ write_summary() { # code failure [violation]
       echo
       echo 'Research runs must be read-only. Undo any working-tree changes or commits before reporting results.'
     fi
+    case "${SCOPE_REPORT:-}" in
+      *outside"	"*|*forbidden"	"*)
+        echo
+        echo "## Contract violation (files outside the task)"
+        echo
+        printf '%s\n' "$SCOPE_REPORT" | awk -F '\t' '
+          $1 == "outside" { printf "- `%s`: not in \"Allowed files\"\n", $2 }
+          $1 == "forbidden" { printf "- `%s`: in \"Forbidden files\" (`%s`)\n", $2, $3 }'
+        echo
+        echo "The changes are still in the worktree. To undo them, ask with \`pi-pilot send\`. To accept them, commit them, or send a \`--file\` whose \"Allowed files\" has them."
+        ;;
+    esac
+    case "${SCOPE_REPORT:-}" in
+      *unread"	"*) echo; echo "## Files not checked"; echo; echo "No path could be read from \"Allowed files\" in the task: start each list item with a path, such as \`src/auth/**\`." ;;
+      *unchecked"	"*) echo; echo "## Files not checked"; echo; echo "The changed files could not be compared with the lists of the task." ;;
+    esac
     if [ -s "$STDERR_LOG" ]; then
       echo
       echo "## Pi stderr (tail)"
@@ -1824,6 +1866,13 @@ load_compare_lib() {
   local repo; repo=$(asset_dir) || die "cannot locate the pi-pilot clone (needed for lib/pi-pilot-compare.sh)"
   [ -f "$repo/lib/pi-pilot-compare.sh" ] || die "missing $repo/lib/pi-pilot-compare.sh; reinstall or update pi-pilot"
   . "$repo/lib/pi-pilot-compare.sh"; COMPARE_LIB_LOADED=1
+}
+
+load_scope_lib() {
+  [ -n "${SCOPE_LIB_LOADED:-}" ] && return 0
+  local repo; repo=$(asset_dir) || die "cannot locate the pi-pilot clone (needed for lib/pi-pilot-scope.sh)"
+  [ -f "$repo/lib/pi-pilot-scope.sh" ] || die "missing $repo/lib/pi-pilot-scope.sh; reinstall or update pi-pilot"
+  . "$repo/lib/pi-pilot-scope.sh"; SCOPE_LIB_LOADED=1
 }
 
 # Path of this script with every symlink resolved (no `readlink -f` on macOS bash 3.2).
