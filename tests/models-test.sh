@@ -219,6 +219,79 @@ check "canonical match in failover before block" yes "$(truthy grep -q "$(printf
 setp block github-copilot/kimi-k3
 check "blocked canonical match leaves failover" no "$(truthy grep -q "$(printf '^github-copilot\tkimi-k3')" <<<"$(runlib failover_order complex)")"
 
+# ---------------------------------------------------------------- unset
+echo "== unset"
+# Save whatever policy this section inherits so it is self-contained and does not
+# change the files the sections that follow rely on.
+unset_stage="$WORK/unset-stage"; rm -rf "$unset_stage"; mkdir -p "$unset_stage"
+if [ -f "$PI_PILOT_HOME/models.conf" ]; then cp "$PI_PILOT_HOME/models.conf" "$unset_stage/models.conf"; fi
+unset_restore() { [ -f "$unset_stage/models.conf" ] && cp "$unset_stage/models.conf" "$PI_PILOT_HOME/models.conf"; }
+
+# A: several spaces between fields are split like single spaces; the comment line and the
+# blank line are kept, and only the matched rule is removed.
+printf '# comment line\n\ntier    opencode/gone    normal\ntier  opencode/kept   normal\n' > "$PI_PILOT_HOME/models.conf"
+printf '# comment line\n\ntier  opencode/kept   normal\n' > "$WORK/unset-A.expected"
+runlib models_main unset tier opencode/gone >/dev/null 2>&1; code=$?
+check "unset A several-spaces rule removed" 0 "$code"
+check "unset A keeps comment and blank" yes "$(truthy cmp -s "$PI_PILOT_HOME/models.conf" "$WORK/unset-A.expected")"
+
+# B: a rule that is not present exits 65 and the file is byte-for-byte unchanged.
+cp "$PI_PILOT_HOME/models.conf" "$WORK/unset-B.before"
+runlib models_main unset tier opencode/missing >/dev/null 2>&1; code=$?
+check "unset B missing rule exits 65" 65 "$code"
+check "unset B file unchanged" yes "$(truthy cmp -s "$PI_PILOT_HOME/models.conf" "$WORK/unset-B.before")"
+
+# C: with no policy, a missing rule exits 65 and still writes nothing.
+rm -f "$PI_PILOT_HOME/models.conf"
+runlib models_main unset tier opencode/missing >/dev/null 2>&1; code=$?
+check "unset C missing rule with no policy exits 65" 65 "$code"
+check "unset C writes no policy" no "$(truthy test -f "$PI_PILOT_HOME/models.conf")"
+
+# D: with no policy, a rule of the shipped default is removed and the policy is created.
+rm -f "$PI_PILOT_HOME/models.conf"
+runlib models_main unset tier opencode-go/kimi-k3 >/dev/null 2>&1; code=$?
+check "unset D creates the policy" 0 "$code"
+check "unset D drops kimi-k3" no "$(truthy grep -qE '^tier[[:space:]]+opencode-go/kimi-k3' "$PI_PILOT_HOME/models.conf")"
+check "unset D keeps qwen3.8-max" yes "$(truthy grep -qE '^tier[[:space:]]+opencode-go/qwen3.8-max' "$PI_PILOT_HOME/models.conf")"
+
+# E: an exact-name match removes only the rule written with that name, not other rules.
+rm -f "$PI_PILOT_HOME/models.conf"
+printf 'tier opencode/* normal\ntier opencode/foo normal\n' > "$PI_PILOT_HOME/models.conf"
+runlib models_main unset tier 'opencode/*' >/dev/null 2>&1; code=$?
+check "unset E exits 0" 0 "$code"
+check "unset E removes the glob rule" no "$(truthy grep -qF 'opencode/*' "$PI_PILOT_HOME/models.conf")"
+check "unset E keeps the foo rule" yes "$(truthy grep -qF 'opencode/foo normal' "$PI_PILOT_HOME/models.conf")"
+
+# F: a block name matching the muse-spark pattern is refused and the file is unchanged.
+rm -f "$PI_PILOT_HOME/models.conf"
+printf 'block */muse-spark-*\n' > "$PI_PILOT_HOME/models.conf"
+cp "$PI_PILOT_HOME/models.conf" "$WORK/unset-F.before"
+runlib models_main unset block '*/muse-spark-*' >/dev/null 2>&1; code=$?
+check "unset F muse-spark exits 65" 65 "$code"
+check "unset F file unchanged" yes "$(truthy cmp -s "$PI_PILOT_HOME/models.conf" "$WORK/unset-F.before")"
+
+# G: zdr-repo lowercases the name before matching.
+rm -f "$PI_PILOT_HOME/models.conf"
+runlib models_main set zdr-repo ACME on >/dev/null 2>&1
+runlib models_main unset zdr-repo ACME >/dev/null 2>&1; code=$?
+check "unset G exits 0" 0 "$code"
+check "unset G removes the lowercased zdr-repo rule" no "$(truthy grep -qiE '^zdr-repo[[:space:]]+acme' "$PI_PILOT_HOME/models.conf")"
+
+# H: a bad kind and too few arguments both exit 64.
+runlib models_main unset nope x >/dev/null 2>&1; code=$?
+check "unset H unknown kind exits 64" 64 "$code"
+runlib models_main unset tier >/dev/null 2>&1; code=$?
+check "unset H missing name exits 64" 64 "$code"
+
+# I: the same name in two kinds is removed only for the kind asked about.
+rm -f "$PI_PILOT_HOME/models.conf"
+printf 'tier opencode/a normal\nblock opencode/a\n' > "$PI_PILOT_HOME/models.conf"
+runlib models_main unset block opencode/a >/dev/null 2>&1; code=$?
+check "unset I exits 0" 0 "$code"
+check "unset I keeps the tier rule" yes "$(truthy grep -qE '^tier[[:space:]]+opencode/a[[:space:]]+normal' "$PI_PILOT_HOME/models.conf")"
+check "unset I removes the block rule" no "$(truthy grep -qE '^block[[:space:]]+opencode/a' "$PI_PILOT_HOME/models.conf")"
+unset_restore
+
 # ---------------------------------------------------------------- policy write-through
 echo "== policy write-through"
 rm -rf "$PI_PILOT_HOME"; mkdir -p "$PI_PILOT_HOME" "$WORK/dotfiles"

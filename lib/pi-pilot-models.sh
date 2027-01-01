@@ -1092,6 +1092,7 @@ Usage:
   $PROG models set prefer-local [<tier>|all] always|margin <N>|off
   $PROG models set auto-tiers on|off
   $PROG models set elo (k-new|k|provisional-games|min-games|cost-margin) <N>
+  $PROG models unset <kind> <name>
   $PROG models show
   $PROG models --role <role>
   $PROG models suggest <role> [--repo <name>]
@@ -1377,6 +1378,30 @@ _models_set() {
   esac
 }
 
+_models_unset() {
+  [ $# -eq 2 ] || usage_die "models unset <kind> <name>"
+  case "$1" in
+    tier|block|local|budget|failover|extension|worker-extension|zdr|zdr-repo|prefer-local|elo) ;;
+    *) usage_die "models unset: unknown kind '$1'" ;;
+  esac
+  local kind="$1" name="$2"
+  if [ "$kind" = zdr-repo ]; then
+    name=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')
+  fi
+  if [ "$kind" = block ]; then
+    case "$name" in */muse-spark-*) die "cannot unblock */muse-spark-*" ;; esac
+  fi
+  local f match
+  f=$(policy_file)
+  match=$(awk -v k="$kind" -v n="$name" '
+    { m=split($0,a,/[ \t]+/); if (a[1]==k && a[2]==n) { print; exit } }
+  ' "$f" 2>/dev/null)
+  [ -n "$match" ] || die "no rule: $kind $name"
+  _ensure_user_policy
+  _policy_remove "$kind" "$name"
+  echo "unset: $kind $name"
+}
+
 _models_show() {
   local f source
   f=$(policy_file)
@@ -1440,6 +1465,7 @@ models_main() {
     --providers) shift; _models_providers "$@" ;;
     failover) shift; _models_failover "$@" ;;
     set) shift; _models_set "$@" ;;
+    unset) shift; _models_unset "$@" ;;
     show) shift; _models_show "$@" ;;
     --role)
       command -v ratings_table >/dev/null 2>&1 || die "ratings library not loaded (lib/pi-pilot-ratings.sh)"

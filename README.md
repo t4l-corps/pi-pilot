@@ -263,6 +263,7 @@ pi-pilot models suggest implementer   # hint from the ratings; never escalates a
 | `pi-pilot models --providers [--refresh]` | Per-provider auth, locality, budget, and exhaustion state |
 | `pi-pilot models failover [<tier>]` | Failover order per tier, with reasons |
 | `pi-pilot models set tier\|block\|unblock\|local\|failover …` | Edit the model policy in `~/.pi-pilot/models.conf` |
+| `pi-pilot models unset <kind> <name>` | Remove a rule from the model policy |
 | `pi-pilot models set worker-extension <source> on\|off` | Load a trusted Pi extension source into every worker (for example `npm:pi-lens` for lint, type, and format findings; on a local provider pi-pilot adds `--lens-retain-injections`) |
 | `pi-pilot models set extension <provider> <source> [<auth-provider>] \| <provider> none` | Load a trusted Pi extension source (absolute file/directory, `npm:<spec>`, `git:<spec>`, or `builtin:<name>`) for workers on that provider; check credentials on `<auth-provider>` |
 | `pi-pilot models set zdr <provider/model[@YYYY-MM-DD]> on\|off` | Allow or remove a model in ZDR repositories, on top of `PI_PILOT_ZDR_MODELS` |
