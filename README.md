@@ -254,11 +254,11 @@ pi-pilot models suggest implementer   # hint from the ratings; never escalates a
 | `pi-pilot spawn <name> [--role <r>] [--model <m>] (--task <file> \| --message <text>) [--prompt-file <f>] [--base <ref>] [--thinking <level>] [--extension <source> ...] [--limits <warn,cut,kill>\|off] [--tmux]` | Create a worktree on `agent/<name>` and run the first turn; an extension source may be an existing absolute file/directory, `npm:<spec>`, `git:<spec>`, or `builtin:<name>` (only trusted code; example: `--extension npm:pi-web-access`); see [Turn limits](#turn-limits) |
 | `pi-pilot send <name> (--message <text> \| --file <f>) [--repo <name>] [--limits <warn,cut,kill>\|off] [--tmux]` | Run the next turn in the same session (reuses the spawn's limits unless given) |
 | `pi-pilot show <name> [--turn N \| --all] [--repo <name>]` | Print turn summaries (last turn by default) |
-| `pi-pilot status [--repo <name>]` | List workers per repo with role, turns, state, model, changed files |
+| `pi-pilot status [--repo <name>] [--json]` | List workers per repo with role, turns, state, model, changed files |
 | `pi-pilot wait <name> [--repo <name>]` | Block until the worker finishes; print the summary and exit with its code |
 | `pi-pilot clean <name> [--repo <name>] [--force]` | Remove the worktree, branch, tmux session, and Pi session; refuses unsafe cleanup |
 | `pi-pilot prune [--repo <name>] [--older-than <days>] [--dry-run]` | Delete old logs, task copies, and drafts |
-| `pi-pilot usage [--repo <name>] [--since <YYYY-MM-DD>] [--provider <p>]` | Runs, tokens, and cost per repo/model/month; budget status |
+| `pi-pilot usage [--repo <name>] [--since <YYYY-MM-DD>] [--provider <p>] [--sort runs\|cost\|name] [--json]` | Runs, tokens, and cost per repo/model/month; budget status. `--sort` orders repos and models, highest first for `runs` and `cost` |
 | `pi-pilot models [list] [--tier <t>]` | List usable models with tier, auth, and prices |
 | `pi-pilot models --providers [--refresh]` | Per-provider auth, locality, budget, and exhaustion state |
 | `pi-pilot models failover [<tier>]` | Failover order per tier, with reasons |
@@ -284,6 +284,11 @@ pi-pilot models suggest implementer   # hint from the ratings; never escalates a
 | `pi-pilot pin [<version>]` | Stay on a release (default: the installed one); a pinned install never updates itself |
 | `pi-pilot unpin` | Go back to `main` and update to the latest release |
 | `pi-pilot hook session-start` | SessionStart hook entry point (installed by `install.sh`) |
+
+With `--json`, only JSON goes to stdout, and an unknown value is `null`:
+
+- `status` prints a list of workers: `repo`, `worker`, `role`, `turns`, `state` (`starting`, `running`, `finished`, `dead` or `none`), `exit_code` (when finished), `model`, `changed_files` and `summary` (the path of the last one).
+- `usage` prints an object. `filters` has the options used. `total`, and each item of `repos`, `models` and `months` (with its `name`), have `runs`, `input_tokens`, `output_tokens` and `cost_usd`. `failures` has `exit_code` and `runs`. `budgets` has `provider`, `kind` (`usd` or `go-usage`), `percent` and `resets`, and then `window` for `go-usage`, or `spent_usd`, `amount_usd`, `period_start` and `estimated_runs` for `usd`.
 
 Run `spawn`/`wait`/`clean` from inside the target git repository (or pass `--repo`).
 
