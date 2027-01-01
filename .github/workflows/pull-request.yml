@@ -1,9 +1,10 @@
 name: pull request
 
-# pull_request_target can write to pull requests from forks. For that reason this workflow must never
-# check out or run anything from the pull request, and its fields are only read from environment variables.
+# Only for branches of this repository: on pull_request, the token is read-only for forks. The event
+# that can write to them, pull_request_target, is blocked by default in public repositories.
+# The fields of the pull request are only read from environment variables.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
 
 permissions:
@@ -12,6 +13,7 @@ permissions:
 
 jobs:
   details:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
