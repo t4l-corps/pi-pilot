@@ -80,6 +80,7 @@ release-please builds the changelog and the version from these messages.
 - Target `dev`. Only `dev`, release-please, and `hotfix/...` target `main`.
 - The title follows the commit rules; it is what appears in the history.
 - Fill in the template: the description must say what changed and why, and it must contain `Closes #<issue>` (or `Fixes` or `Resolves`) with the issue of the branch.
+- Merging into `dev` closes the issue of the branch. The change reaches users with the next release.
 - There is no size limit, but keep each pull request to one issue.
 - The `pull request` workflow assigns the author and copies the labels of the issue, not the triage ones.
 - The checks that must pass are `test` (on Linux and macOS) and `conventions`.
