@@ -43,6 +43,7 @@ Usage:
   $PROG verdict <teammate> --outcome accepted|partial|rejected [--tag <t>]... [--note <text>] [--replace] [--repo <name>]
   $PROG send <name> (--message <text> | --file <f>) [--repo <name>] [--limits <warn,cut,kill>|off] [--tmux]
   $PROG show <name> [--turn N | --all] [--repo <name>]
+  $PROG report <name> [--turn N] [--repo <name>]
   $PROG status [--repo <name>] [--json]
   $PROG wait <name> [--repo <name>]
   $PROG clean <name> [--repo <name>] [--force]
@@ -158,6 +159,7 @@ case "$sub" in
   spawn) cmd_spawn "$@" ;;
   send) cmd_send "$@" ;;
   show) cmd_show "$@" ;;
+  report) load_handoff_lib; cmd_report "$@" ;;
   status) cmd_status "$@" ;;
   wait) cmd_wait "$@" ;;
   clean) cmd_clean "$@" ;;

@@ -9,7 +9,8 @@ For whoever changes pi-pilot. [README.md](../README.md) says how to use it.
 3. The turn is another process, `pi-pilot _run <run file>`, which runs `cmd_run()`. It starts Pi in its own process group, with the role, the worker contract and the task, and waits.
 4. Pi writes one JSON event per line to a file. `detect_failure()` reads them: Pi can exit 0 after a provider error or an answer cut in half.
 5. `cmd_run()` checks the files that changed: none for read roles, and only those of the task for the others (`check_turn_scope()`).
-6. `write_summary()` writes the summary, `finish_run()` the exit code, and `spawn` ends with that code.
+6. `handoff_read()` takes the result block that ends the answer, and compares the commands it names with the ones that ran.
+7. `write_summary()` writes the summary, `finish_run()` the exit code, and `spawn` ends with that code.
 
 `cmd_send()` is the same from step 2 on, with the worktree, model and Pi session of the teammate. `cmd_wait()` only waits for the exit code.
 
@@ -22,6 +23,7 @@ For whoever changes pi-pilot. [README.md](../README.md) says how to use it.
 | `spawn`, `send`, `status`, `wait`, `show` | `lib/pi-pilot-teammates.sh` |
 | How Pi is called, when a turn fails, what the summary says | `lib/pi-pilot-run.sh` |
 | Which files a task allows | `lib/pi-pilot-scope.sh` |
+| The result block of a worker and `report` | `lib/pi-pilot-handoff.sh` |
 | `clean` and `prune` | `lib/pi-pilot-clean.sh` |
 | `usage` | `lib/pi-pilot-usage.sh` |
 | `version`, `update`, `pin`, `unpin` and the session hook | `lib/pi-pilot-update.sh` |
@@ -32,7 +34,7 @@ For whoever changes pi-pilot. [README.md](../README.md) says how to use it.
 | What the orchestrator and the workers are told | `skill/pi-pilot/SKILL.md`, `skill/pi-pilot/worker-contract.md`, `roles/` |
 | The installer | `install.sh`, `get.sh`, `scripts/post-update` |
 
-The first six libraries that `bin/pi-pilot` names are always loaded. Models, ratings, compare and scope are loaded by `load_models_lib()` and the functions next to it, only by what needs them. The header of each library says what it uses from the others.
+The first six libraries that `bin/pi-pilot` names are always loaded. Models, ratings, compare, scope and handoff are loaded by `load_models_lib()` and the functions next to it, only by what needs them. The header of each library says what it uses from the others.
 
 **Where is a model chosen?** In `_pick_model()`: first the best rated model for the role (`ratings_spawn_pick()`), then the first usable one of the tier (`default_model()`, which takes it from `failover_order()`). `--model` skips both. `enforce_retention_policy()` then refuses a model that a private repository does not accept.
 
@@ -50,6 +52,7 @@ Everything is under `PI_PILOT_HOME` (`~/.pi-pilot` by default), never in the rep
 | `logs/<repo>/<worker>-<ts>.meta`: the run file | `write_meta()` | `cmd_run()`, `status` |
 | `logs/<repo>/<worker>-<ts>.jsonl`: the events of Pi | Pi | the summary, `usage`, budgets |
 | `logs/<repo>/<worker>-<ts>.summary.md` | `write_summary()` | `wait`, `show`, `compare` |
+| `logs/<repo>/<worker>-<ts>.handoff.json`: the result of the worker, checked | `cmd_run()` | `report` |
 | `logs/<repo>/<worker>.latest`, `.pid`, `.exit`: the state of the last turn | `launch_run()`, `cmd_run()` | `worker_state()` |
 | `worktrees/<repo>/<worker>`: the work | the worker | you, `clean` |
 | `models.conf`: what `models set` changes | `models set` | the models library |

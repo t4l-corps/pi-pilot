@@ -377,6 +377,13 @@ load_compare_lib() {
   . "$repo/lib/pi-pilot-compare.sh"; COMPARE_LIB_LOADED=1
 }
 
+load_handoff_lib() {
+  [ -n "${HANDOFF_LIB_LOADED:-}" ] && return 0
+  local repo; repo=$(asset_dir) || die "cannot locate the pi-pilot clone (needed for lib/pi-pilot-handoff.sh)"
+  [ -f "$repo/lib/pi-pilot-handoff.sh" ] || die "missing $repo/lib/pi-pilot-handoff.sh; reinstall or update pi-pilot"
+  . "$repo/lib/pi-pilot-handoff.sh"; HANDOFF_LIB_LOADED=1
+}
+
 load_scope_lib() {
   [ -n "${SCOPE_LIB_LOADED:-}" ] && return 0
   local repo; repo=$(asset_dir) || die "cannot locate the pi-pilot clone (needed for lib/pi-pilot-scope.sh)"

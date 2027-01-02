@@ -69,6 +69,7 @@ cmd_run() {
   JSONL="$STATE_PREFIX-$TS.jsonl"
   STDERR_LOG="$STATE_PREFIX-$TS.stderr.log"
   SUMMARY="$STATE_PREFIX-$TS.summary.md"
+  HANDOFF="$STATE_PREFIX-$TS.handoff.json"
   WD_LOG="$STATE_PREFIX-$TS.watchdog.jsonl"
   # Metas written before limits existed run without them.
   parse_limits "${LIMITS:-off}" || parse_limits off
@@ -233,6 +234,9 @@ cmd_run() {
   check_turn_scope
   case "$SCOPE_REPORT" in *outside"	"*|*forbidden"	"*) [ "$code" -eq 0 ] && code=3 ;; esac
 
+  # An aid for the reader: without it the run is still valid.
+  ( load_handoff_lib; handoff_read "$JSONL" > "$HANDOFF" ) 2>/dev/null || rm -f "$HANDOFF"
+
   write_summary "$code" "$failure" "$research_violation"
   finish_run "$code"
   trap - EXIT INT TERM HUP
@@ -348,6 +352,7 @@ write_summary() { # code failure [violation]
     echo "- Task: $TASK_COPY"
     echo "- Events: $JSONL"
     echo "- Exit code: $code"
+    [ -s "${HANDOFF:-}" ] && echo "- Handoff: $(load_handoff_lib; handoff_line "$HANDOFF")"
     [ -n "$failure" ] && { echo; echo "Failure:"; echo '```text'; echo "$failure"; echo '```'; }
     if [ "${QUOTA_HIT:-0}" -eq 1 ]; then
       local tier pick pick_model role_f
