@@ -33,15 +33,5 @@ jobs:
           echo "$SHA256  /tmp/shellcheck.tar.xz" | sha256sum -c -
           tar -xJf /tmp/shellcheck.tar.xz -C /tmp
           PATH="/tmp/shellcheck-$VERSION:$PATH" scripts/lint.sh
-      - name: Watchdog tests
-        run: node tests/watchdog-test.mjs
-      - name: Launcher tests
+      - name: Tests
         run: tests/run.sh
-      - name: Models tests
-        run: tests/models-test.sh
-      - name: Ratings tests
-        run: tests/ratings-test.sh
-      - name: Installer tests
-        run: tests/install-test.sh
-      - name: Conventions tests
-        run: tests/conventions-test.sh

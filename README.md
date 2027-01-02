@@ -335,7 +335,8 @@ scripts/post-update                migration step run after update
 scripts/lint.sh                    shellcheck on every script (options in .shellcheckrc)
 install.sh                         installer / uninstaller
 get.sh                             one-line installer: clones the latest release and runs install.sh
-tests/run.sh, tests/launcher/      launcher regression tests, one file per area
+tests/run.sh                       runs every suite, several at the same time
+tests/launcher/                    launcher regression tests, one file per area
 tests/models-test.sh               model library tests
 tests/ratings-test.sh              ratings library tests
 tests/install-test.sh              installer scenario tests
@@ -363,14 +364,11 @@ At a cut the watchdog deactivates the worker's tools and tells it to write its f
 ## Testing
 
 ```bash
-tests/run.sh           # launcher (fake pi, no model calls)
-node tests/watchdog-test.mjs  # watchdog state machine (Node 22.18+ with TypeScript type stripping)
-tests/models-test.sh   # model library (no network, no real ~/.pi)
-tests/ratings-test.sh  # ratings library (no network, no real ~/.pi)
-tests/install-test.sh  # installer (throwaway HOME, fake Keychain)
+tests/run.sh           # every suite (needs Node 22.18+ for the watchdog suite)
+tests/run.sh models    # only the suites with "models" in their path
 ```
 
-The launcher tests use a fake `pi` (no model calls, no cost) and a throwaway `PI_PILOT_HOME`. They cover exit-code propagation, failure detection, argument validation, tmux mode, spawn/wait races, PID-reuse safety, signal handling, `clean` integration checks, the ZDR policy, and repo-name collisions. The model tests cover the catalog, tiers, budgets, and failover against a fixture models.dev file. The installer tests cover fresh install, idempotency, dry-run, copy/symlink switches, malformed or symlinked `settings.json`/`auth.json`, and uninstall. Run all three suites after any change.
+The launcher tests use a fake `pi` (no model calls, no cost) and a throwaway `PI_PILOT_HOME`. They cover exit-code propagation, failure detection, argument validation, tmux mode, spawn/wait races, PID-reuse safety, signal handling, `clean` integration checks, the ZDR policy, and repo-name collisions. The model tests cover the catalog, tiers, budgets, and failover against a fixture models.dev file. The installer tests cover fresh install, idempotency, dry-run, copy/symlink switches, malformed or symlinked `settings.json`/`auth.json`, and uninstall.
 
 ## Exit codes
 

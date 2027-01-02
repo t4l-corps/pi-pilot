@@ -99,19 +99,14 @@ scripts/conventions/check-title.sh "feat(models): your title"
 
 ## Tests
 
-Run all of these after a change:
+Run both after a change:
 
 ```bash
-tests/run.sh
-node tests/watchdog-test.mjs
-tests/models-test.sh
-tests/ratings-test.sh
-tests/install-test.sh
-tests/conventions-test.sh
+tests/run.sh      # every suite, several at the same time: only the failures and a total
 scripts/lint.sh   # shellcheck 0.11, without warnings
 ```
 
-`tests/run.sh` runs the launcher tests in `tests/launcher/`, one file per area. While you work on one, run only its file, for example `tests/launcher/clean-test.sh`. Each file has its own setup from `helper.sh` and must pass alone.
+While you work on one area, run only its suites: `tests/run.sh clean` runs those whose path has `clean`, and `tests/launcher/clean-test.sh` runs one alone with its full output. The suites run at the same time, so each one must keep its files in its own temporary directory and pass alone. The launcher tests are in `tests/launcher/`, one file per area, with the setup of `helper.sh`.
 
 ## Style
 
