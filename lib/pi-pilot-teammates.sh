@@ -55,6 +55,7 @@ write_meta() { # meta
     printf 'ROLE=%q\n' "$ROLE"
     printf 'ROLE_TOOLS=%q\n' "$ROLE_TOOLS"
     printf 'ROLE_TIER=%q\n' "$ROLE_TIER"
+    printf 'ROLE_MODELS=%q\n' "${ROLE_MODELS:-}"
     printf 'ACCESS=%q\n' "$ROLE_ACCESS"
     printf 'PROMPT_MODE=%q\n' "$ROLE_PROMPT_MODE"
     printf 'SYSTEM_FILE=%q\n' "$SYSTEM_FILE"
@@ -129,9 +130,13 @@ $pane"
   info "wait for completion: $PROG wait $worker"
 }
 
-# "<provider/model>\t<reason>" for a role: the ratings suggestion, else the tier default.
+# "<provider/model>\t<reason>" for a role: the first usable model of its own list (ROLE_MODELS,
+# set by load_role), else the ratings suggestion, else the tier default.
 _pick_model() { # role tier zdr
   local pick
+  if [ -n "${ROLE_MODELS:-}" ]; then
+    role_list_pick "$ROLE_MODELS" "${3:-}" && return 0
+  fi
   pick=$(ratings_spawn_pick "$1" "$2" "$3")
   [ -n "$pick" ] || pick=$(default_model "$2" ${3:+"$3"}) || return 1
   printf '%s\n' "$pick"

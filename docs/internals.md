@@ -37,7 +37,7 @@ For whoever changes pi-pilot. [README.md](../README.md) says how to use it.
 
 The first six libraries that `bin/pi-pilot` names are always loaded. Models, ratings, compare, scope, handoff and QA are loaded by `load_models_lib()` and the functions next to it, only by what needs them. The header of each library says what it uses from the others.
 
-**Where is a model chosen?** In `_pick_model()`: first the best rated model for the role (`ratings_spawn_pick()`), then the first usable one of the tier (`default_model()`, which takes it from `failover_order()`). `--model` skips both. `enforce_retention_policy()` then refuses a model that a private repository does not accept.
+**Where is a model chosen?** In `_pick_model()`: first the first usable entry of the role's list (`role_list_pick()`, over `ROLE_MODELS` that `load_role()` sets; `role_list_skip()` has the rules), then the best rated model for the role (`ratings_spawn_pick()`), then the first usable one of the tier (`default_model()`, which takes it from `failover_order()`). `--model` skips all of them. `enforce_retention_policy()` then refuses a model that a private repository does not accept.
 
 **Where does a role's prompt come from?** In `role_prompt()`: the base body when the role has `extends`, an empty line, then the role's own body. `load_role()` fills the settings of the base in where the role sets none (`role_value()`), and refuses a base that has `extends` too.
 
