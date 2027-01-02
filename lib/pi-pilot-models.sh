@@ -799,23 +799,34 @@ budget_status() {
 
 # ---------------------------------------------------------------- failover
 
-_is_zdr_allowed() {
-  local pm="$1"
-  local p="${pm%%/*}"
-  local m="${pm#*/}"
-  local entry base
+# The ZDR allowlist entry, with its @date if it has one, that admits provider/model; rc 1 if none.
+_zdr_entry() { # provider/model
+  local pm="$1" p="${1%%/*}" m="${1#*/}" entry base
   for entry in $(zdr_models); do
     base="${entry%%@*}"
     case "$base" in
       */*)
-        [ "$base" = "$pm" ] && return 0
+        if [ "$base" = "$pm" ]; then echo "$entry"; return 0; fi
         ;;
       *)
-        [ "$p" = "opencode-go" ] && [ "$base" = "$m" ] && return 0
+        if [ "$p" = "opencode-go" ] && [ "$base" = "$m" ]; then echo "$entry"; return 0; fi
         ;;
     esac
   done
   return 1
+}
+
+_is_zdr_allowed() {
+  _zdr_entry "$1" >/dev/null
+}
+
+# rc 0 when the ZDR entry that admits provider/model has a date that has passed.
+_zdr_expired() { # provider/model
+  local entry date
+  entry=$(_zdr_entry "$1") || return 1
+  date="${entry#*@}"
+  [ "$date" != "$entry" ] || return 1
+  [ "$date" \< "$(date +%Y-%m-%d)" ]
 }
 
 _failover_primary() {
@@ -1104,6 +1115,55 @@ tier_candidates() {
       ord=$(_tier_rule_order "$p/$m" "$mtier"); [ -n "$ord" ] || ord=9999
       printf '%s\t%s\t%s\t%s/%s\n' "$rank" "$ord" "$price" "$p" "$m"
     done | sort -t "$(printf '\t')" -k1,1n -k2,2n -k3,3n | cut -f4
+}
+
+# ---------------------------------------------------------------- role lists
+
+# Why a model of a role's `models:` list cannot be used now: prints the reason and returns 0.
+# Returns 1 when it can. The tier is not checked: the list is the user's own choice.
+role_list_skip() { # provider/model zdr
+  local pm="$1" zdr="${2:-}" p="${1%%/*}" mt
+  [ -n "$(_catalog_field "$p" "${1#*/}" 3)" ] || { echo "not in catalog"; return 0; }
+  mt=$(model_tier "$pm")
+  case "$mt" in
+    block) echo blocked; return 0 ;;
+    free-unapproved) echo "free without approval"; return 0 ;;
+  esac
+  if [ "$zdr" = zdr ] && ! provider_is_local "$p"; then
+    _is_zdr_allowed "$pm" || { echo "not ZDR"; return 0; }
+    _zdr_expired "$pm" && { echo "ZDR expired"; return 0; }
+  fi
+  case " ${LOCAL_DOWN:-} " in *" $p "*) echo "local server down"; return 0 ;; esac
+  [ "$(_catalog_field "$p" "" 3)" = ready ] || { echo "not connected"; return 0; }
+  provider_exhausted "$p" >/dev/null 2>&1 && { echo exhausted; return 0; }
+  return 1
+}
+
+_ordinal() { # n -> 1st, 2nd, 3rd, 4th, 11th, 21st
+  local n="$1" s=th
+  case $((n % 100)) in
+    11|12|13) ;;
+    *) case $((n % 10)) in 1) s=st ;; 2) s=nd ;; 3) s=rd ;; esac ;;
+  esac
+  echo "$n$s"
+}
+
+# "<provider/model>\t<reason>" for the first usable entry of a role's list (space-separated).
+# When none is usable, says which were skipped and why, and returns 1: the tier order applies.
+role_list_pick() { # list zdr
+  local list="$1" zdr="${2:-}" pm n=0 skipped="" why
+  catalog_ensure
+  for pm in $list; do
+    n=$((n + 1))
+    if why=$(role_list_skip "$pm" "$zdr"); then
+      skipped="${skipped:+$skipped, }$pm: $why"
+      continue
+    fi
+    printf '%s\trole list, %s choice%s\n' "$pm" "$(_ordinal "$n")" "${skipped:+; skipped $skipped}"
+    return 0
+  done
+  info "role list: no entry is usable (${skipped}); using the tier order"
+  return 1
 }
 
 # ---------------------------------------------------------------- CLI

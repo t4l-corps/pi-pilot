@@ -356,17 +356,27 @@ write_summary() { # code failure [violation]
     [ -n "$failure" ] && { echo; echo "Failure:"; echo '```text'; echo "$failure"; echo '```'; }
     if [ "${QUOTA_HIT:-0}" -eq 1 ]; then
       # The tier is the one the role ended with, inherited or not (write_meta saves it).
-      local tier pick pick_model
+      local tier pick pick_model where="" zdr=""
       tier="${ROLE_TIER:-}"
       pick=""
       if [ -n "$tier" ]; then
-        pick=$(default_model "$tier" 2>/dev/null) || pick=""
+        # The role's own list first (its provider is exhausted now, so it is skipped), then the tier.
+        # The list comes from the run file: an inherited list is not in the role file.
+        if [ -n "${ROLE_MODELS:-}" ]; then
+          is_zdr_repo "$REPO_ROOT" "$REPO_NAME" && zdr=zdr
+          pick=$(role_list_pick "$ROLE_MODELS" "$zdr" 2>/dev/null) || pick=""
+          [ -z "$pick" ] || where="from role list"
+        fi
+        if [ -z "$pick" ]; then
+          pick=$(default_model "$tier" 2>/dev/null) || pick=""
+          where="for tier $tier"
+        fi
       fi
       echo
       echo -n "Provider exhausted: ${MODEL%%/*} (quota/billing error)."
       if [ -n "$pick" ]; then
         pick_model=${pick%%	*}
-        echo -n " Failover pick for tier $tier: $pick_model. To continue this work: pi-pilot spawn ${WORKER}-2 --role ${ROLE} --base agent/${WORKER} --message \"<continue from the previous teammate's state>\""
+        echo -n " Failover pick $where: $pick_model. To continue this work: pi-pilot spawn ${WORKER}-2 --role ${ROLE} --base agent/${WORKER} --message \"<continue from the previous teammate's state>\""
       fi
       echo
     fi

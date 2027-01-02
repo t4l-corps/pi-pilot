@@ -43,6 +43,8 @@ case "$mode" in
   research_modify) start; ev '{"type":"tool_execution_start","toolName":"bash","args":{"command":"echo changed > research-changed.txt"}}'; echo changed > research-changed.txt; asst stop; ev '{"type":"agent_settled"}' ;;
   authexpired) start; ev '{"type":"message_end","message":{"role":"assistant","stopReason":"error","errorMessage":"api_key_expired","content":[]}}'; ev '{"type":"agent_settled"}' ;;
   authinvalid) start; ev '{"type":"message_end","message":{"role":"assistant","stopReason":"error","errorMessage":"401 Invalid API key","content":[]}}'; ev '{"type":"agent_settled"}' ;;
+  # Runs the commands of the file "script", then ends with a quota error (the last answer counts).
+  quota402_script) start; eval "$(cat "$FAKE_DIR/script")"; ev '{"type":"message_end","message":{"role":"assistant","stopReason":"error","errorMessage":"402 Payment Required: monthly usage limit exceeded","content":[]}}'; ev '{"type":"agent_settled"}' ;;
   quota402) start; ev '{"type":"message_end","message":{"role":"assistant","stopReason":"error","errorMessage":"402 Payment Required: monthly usage limit exceeded","content":[]}}'; ev '{"type":"agent_settled"}' ;;
   subended403) start; ev '{"type":"message_end","message":{"role":"assistant","stopReason":"error","errorMessage":"403: permission_error: Your OpenCode Go subscription has ended.","content":[]}}'; ev '{"type":"agent_settled"}' ;;
   denied403) start; ev '{"type":"message_end","message":{"role":"assistant","stopReason":"error","errorMessage":"403 Forbidden: model access denied","content":[]}}'; ev '{"type":"agent_settled"}' ;;

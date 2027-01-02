@@ -110,8 +110,30 @@ _role_read_conflict() { # file tool; access is 'read' but the tool needs write: 
   die "role file $1: access 'read' forbids tool '$2'"
 }
 
-# Sets ROLE_FILE ROLE_BASE ROLE_BASE_FILE ROLE_ACCESS ROLE_TOOLS ROLE_TIER ROLE_PROMPT_MODE ROLE_THINKING;
-# dies (65) if invalid. 'extends' takes what the role does not set from its base; one level only.
+# Validates the `models:` list of a role: entries of provider/model, separated by commas or spaces.
+# Prints the entries space-separated; on an invalid entry, prints that entry and returns 1.
+role_models_list() { # value
+  local e out=""
+  while IFS= read -r e; do
+    [ -n "$e" ] || continue
+    case "$e" in */*) ;; *) printf '%s\n' "$e"; return 1 ;; esac
+    case "$e" in -*|/*|*/|*[!A-Za-z0-9._:/-]*) printf '%s\n' "$e"; return 1 ;; esac
+    # Muse Spark is refused for workers in every spelling, as in spawn --model.
+    case "$(lower "$e")" in *muse-spark*) printf '%s\n' "$e"; return 1 ;; esac
+    out="${out:+$out }$e"
+  done < <(printf '%s\n' "$1" | tr ',' '\n' | tr '\t' '\n' | tr ' ' '\n')
+  printf '%s\n' "$out"
+}
+
+# rc 0 when the line after `models:` in the frontmatter is a YAML list item (`- ...`). The list
+# takes one line, so such a role is refused rather than read without its models.
+role_models_items() { # file
+  awk 'NR == 1 { next } $0 == "---" { exit } want { if ($0 ~ /^[ \t]*-/) found = 1; exit }
+    /^models:/ { want = 1 } END { exit !found }' "$1"
+}
+
+# Sets ROLE_FILE ROLE_BASE ROLE_BASE_FILE ROLE_ACCESS ROLE_TOOLS ROLE_TIER ROLE_PROMPT_MODE ROLE_THINKING
+# ROLE_MODELS; dies (65) if invalid. 'extends' takes what the role does not set from its base; one level only.
 load_role() { # role
   local f t
   f=$(role_file "$1") || die "unknown role '$1' (looked in $PI_PILOT_HOME/roles and <clone>/roles)"
@@ -131,6 +153,14 @@ load_role() { # role
   ROLE_TIER=$(role_value tier)
   ROLE_PROMPT_MODE=$(role_value prompt_mode)
   ROLE_THINKING=$(role_value thinking)
+  # The list is inherited like the other fields. The syntax checks go to the file that gives the
+  # value, and a YAML list in the role's own file is always an error, even when it sets nothing.
+  local mfile="$f"
+  if [ -z "$(role_field "$f" models)" ] && [ -n "$ROLE_BASE_FILE" ]; then mfile="$ROLE_BASE_FILE"; fi
+  role_models_items "$f" && die "role file $f: 'models' takes one line, written as 'models: a/x, b/y' (not a YAML list)"
+  if [ "$mfile" != "$f" ] && role_models_items "$mfile"; then die "role file $mfile: 'models' takes one line, written as 'models: a/x, b/y' (not a YAML list)"; fi
+  # On an invalid entry the assignment leaves that entry in ROLE_MODELS for the message.
+  ROLE_MODELS=$(role_models_list "$(role_value models)") || die "role file $mfile: invalid 'models' entry '$ROLE_MODELS' (use provider/model, separated by commas or spaces; no Muse Spark)"
   [ -n "$ROLE_PROMPT_MODE" ] || ROLE_PROMPT_MODE=append
   case "$ROLE_ACCESS" in write|read) ;; *) die "role file $f: access must be 'write' or 'read'" ;; esac
   case "$ROLE_TIER" in mechanical|normal|complex) ;; *) die "role file $f: tier must be mechanical, normal, or complex" ;; esac

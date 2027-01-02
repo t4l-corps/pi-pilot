@@ -121,7 +121,7 @@ pi-pilot status                 # workers per repo
 pi-pilot clean docs-api         # refuses if work is uncommitted or not integrated; --force to discard
 ```
 
-Every worker is a teammate with a role (`--role <name>`). Built-in roles live in `roles/` in this repository; user roles in `~/.pi-pilot/roles/<role>.md` override built-ins with the same name. A role file has frontmatter (`name`, `description`, `access: write|read`, `tools`, `tier`, optional `prompt_mode: append|replace` and `thinking`) and its body becomes the system prompt. A `read` role cannot have `edit` or `write` tools. A role can `extends: <role>` one other role (not one that extends too): it inherits `access`, `tools`, `tier`, `prompt_mode` and `thinking` unless it sets its own, and its system prompt is the base body, an empty line, then its own body. `name` and `description` are not inherited. A role that extends its own name is an error, even a user `implementer` with `extends: implementer`: it does not mean the built-in one. A base that has `extends` too is an error as well, so a user `implementer` with its own `extends` makes `backend`, `frontend` and `devops` fail. Without `--role`, a task file starting with `# Research:` spawns a `researcher`, anything else an `implementer`. `--prompt-file` appends task-specific instructions to the role prompt.
+Every worker is a teammate with a role (`--role <name>`). Built-in roles live in `roles/` in this repository; user roles in `~/.pi-pilot/roles/<role>.md` override built-ins with the same name. A role file has frontmatter (`name`, `description`, `access: write|read`, `tools`, `tier`, optional `prompt_mode: append|replace`, `thinking` and `models`, see [A role's own list](#a-roles-own-list)) and its body becomes the system prompt. A `read` role cannot have `edit` or `write` tools. A role can `extends: <role>` one other role (not one that extends too): it inherits `access`, `tools`, `tier`, `prompt_mode`, `thinking` and `models` unless it sets its own, and its system prompt is the base body, an empty line, then its own body. `name` and `description` are not inherited. A role that extends its own name is an error, even a user `implementer` with `extends: implementer`: it does not mean the built-in one. A base that has `extends` too is an error as well, so a user `implementer` with its own `extends` makes `backend`, `frontend` and `devops` fail. Without `--role`, a task file starting with `# Research:` spawns a `researcher`, anything else an `implementer`. `--prompt-file` appends task-specific instructions to the role prompt.
 
 | Role | Access | Tier | Use for |
 |---|---|---|---|
@@ -172,11 +172,21 @@ Budgets (`pi-pilot models set budget <p> <amount>/<month|week|day>[@<reset>]`, m
 
 For OpenCode Go, prefer `pi-pilot models set budget opencode-go go-usage`: instead of estimating spend, pi-pilot reads the plan's real usage from OpenCode Go's usage endpoint (5-hour, weekly, and monthly windows, each a percentage of the plan allowance), cached for 5 minutes and never fetched by the SessionStart hook. The busiest window counts: at 80 % the hook warns, and at 100 % (or `rate-limited`) the provider is exhausted until that window resets. The API key is read with `pi auth print-api-key` and passed to curl on stdin; it never appears in process arguments, logs, or files.
 
-A provider is exhausted when its budget is fully spent, it has logged quota errors, or its credentials are not ready. A quota error is an HTTP 402, or a 429 whose error message mentions a quota or billing limit; plain rate-limit 429s do not count. One marks the provider exhausted for an hour; three within 24 hours mark it until the budget reset. `spawn` without `--model` picks the first available model in the tier's failover order and so fails over automatically; with `failover <tier> auto` (the default) only the tier's primary provider, providers with a budget, and local providers participate — `models failover` lists the ones left out as "not configured" with the command to enable them. Passing an exhausted provider's model explicitly warns but does not block.
+A provider is exhausted when its budget is fully spent, it has logged quota errors, or its credentials are not ready. A quota error is an HTTP 402, or a 429 whose error message mentions a quota or billing limit; plain rate-limit 429s do not count. One marks the provider exhausted for an hour; three within 24 hours mark it until the budget reset. `spawn` without `--model` tries the role's [list](#a-roles-own-list) first, then the tier's failover order, so it fails over automatically; with `failover <tier> auto` (the default) only the tier's primary provider, providers with a budget, and local providers participate — `models failover` lists the ones left out as "not configured" with the command to enable them. Passing an exhausted provider's model explicitly warns but does not block.
 
 The SessionStart hook also surfaces daily notices when a provider is at ≥ 80 % of its budget, exhausted, or has spend but no budget configured.
 
 `PI_PILOT_MODELS_DEV_URL` overrides the models.dev source (the tests point it at a `file://` fixture; the default is `https://models.dev/api.json`).
+
+### A role's own list
+
+A role can name the models it prefers, in order, in its frontmatter: `models: opencode-go/kimi-k2.7-code, opencode-go/glm-5.3-flash` (commas or spaces; a `#` comment at the end of the line is allowed). `spawn` without `--model` takes the first usable entry. An entry is usable when it is in the catalog, its provider is connected and not exhausted, its local server answers, the model is not blocked, a free hosted model is approved, and in a ZDR repository the model is local or allowed there (an expired ZDR date does not count). The tier of the model does not matter: the list is your choice, and an unrated model is allowed as it is with `--model`.
+
+Through `extends` the list is inherited like the other fields: a role without its own `models:` line uses its base's list, also when it sets its own `tier`, and an empty `models:` does not remove the base's list. A syntax error is reported in the file that gives the value.
+
+When no entry is usable, the rating suggestion and then the tier order apply, and one line says so. The `model:` line names the choice, for example `role list, 2nd choice; skipped opencode/beam-free: free without approval`. `--model` skips the list. `qa` uses the list of the `qa` role; `compare` ignores it, because `--models` names the models. After a quota error, the failover suggestion is the next usable entry.
+
+A local entry follows [Local models first](#local-models-first): when its server does not respond, `spawn` exits 75 and names the next entry, and it does not start a hosted one on its own. Another local entry of the list is used with a warning. An invalid entry (no `provider/`, an invalid character, or Muse Spark) makes the role file invalid: `spawn` exits 65 and names the file.
 
 ### Local models first
 
@@ -240,7 +250,7 @@ pi-pilot models --role implementer    # model, tier, elo, games, acceptance, avg
 pi-pilot models suggest implementer   # hint from the ratings; never escalates a tier on its own
 ```
 
-`spawn` without `--model` uses the suggestion when a role has enough data, and the tier default otherwise. Verdicts work after `clean`, because logs are kept.
+`spawn` without `--model` tries the role's [list](#a-roles-own-list) first, then the suggestion when a role has enough data, and the tier default otherwise. Verdicts work after `clean`, because logs are kept.
 
 ## Safety
 
