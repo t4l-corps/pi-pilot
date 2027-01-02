@@ -320,7 +320,13 @@ Run `spawn`/`wait`/`clean` from inside the target git repository (or pass `--rep
 ## Layout
 
 ```
-bin/pi-pilot                       launcher
+bin/pi-pilot                       launcher: help, settings, and the command table
+lib/pi-pilot-common.sh             shared helpers: messages, roles, repository names, processes
+lib/pi-pilot-teammates.sh          spawn, send, status, wait, and show
+lib/pi-pilot-run.sh                the turn of a worker, from the start of Pi to the summary
+lib/pi-pilot-clean.sh              clean and prune
+lib/pi-pilot-usage.sh              usage
+lib/pi-pilot-update.sh             version, update, pin, unpin, and the session hook
 lib/pi-pilot-models.sh             model catalog, policy, budgets, and failover library
 lib/pi-pilot-ratings.sh            verdict log, Elo, and model suggestions
 lib/pi-pilot-compare.sh            compare runs, blind bundle, and judge
