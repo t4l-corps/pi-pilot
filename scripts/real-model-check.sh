@@ -37,6 +37,8 @@ case "$model" in ?*/?*) ;; *) usage_die "--model must be <provider>/<id>, got '$
 # Git variables of the caller (a hook sets GIT_DIR, for example) would send every git call of the
 # script to another repository: drop all of them (`git rev-parse --local-env-vars` lists GIT_* only).
 for v in $(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$v"; done
+# The git settings of the user, such as a global hook or signed commits, must not change the run.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 for tool in git jq perl pi; do
   command -v "$tool" >/dev/null 2>&1 || die "$tool is not installed or not on PATH"
@@ -77,9 +79,13 @@ cleanup() {
 # Ctrl+C or TERM: the worker is stopped here, and the directory is removed by cleanup. The turns run in
 # the background and are waited for, so the trap runs at once, also for a signal sent to the script
 # alone. A background job ignores INT in a non-interactive shell, so the launcher does not see Ctrl+C
-# itself; this trap stops the worker in its place.
-trap 'clean_worker; exit 130' INT
-trap 'clean_worker; exit 143' TERM
+# itself; this trap stops it. The launcher must be gone before the cleaning: one that is still
+# starting would create its files again.
+turn_pid=""
+# shellcheck disable=SC2329 # run by the traps below
+stop_turn() { [ -z "$turn_pid" ] || { kill "$turn_pid" 2>/dev/null; wait "$turn_pid" 2>/dev/null; }; clean_worker; }
+trap 'stop_turn; exit 130' INT
+trap 'stop_turn; exit 143' TERM
 trap cleanup EXIT
 
 mkdir -p "$PH" "$REPO" || die "cannot create $WORK"
@@ -208,11 +214,12 @@ fail() { # step reason
 # Runs one launcher command (its name is the step, then its arguments) in the repository; a non-zero
 # exit fails the step.
 run_turn() { # command args...
-  local step="$1" code pid
+  local step="$1" code
   (cd "$REPO" && exec "$LAUNCHER" "$@") > "$WORK/$step.log" 2>&1 &
-  pid=$!
-  wait "$pid"
+  turn_pid=$!
+  wait "$turn_pid"
   code=$?
+  turn_pid=""
   if [ "$code" -ne 0 ]; then
     log_tail "$WORK/$step.log"
     fail "$step" "pi-pilot exited $code"

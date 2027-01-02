@@ -341,6 +341,29 @@ for name in group-INT script-INT script-TERM; do
   check "$name: tmp stays empty" yes "$(tmp_empty)"
 done
 
+echo "== signals: one that arrives while the launcher still starts leaves nothing behind"
+for wait_s in 0.1 0.3 0.6; do
+  reset_fake
+  mode hang
+  set -m
+  perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV' "$SCRIPT" --model "$MODEL" >/dev/null 2>&1 &
+  spid=$!
+  set +m
+  sleep "$wait_s"
+  kill -TERM "$spid"; wait "$spid" 2>/dev/null
+  sleep 1 # a launcher that was left alive would create its files again
+  check "TERM after ${wait_s}s: tmp stays empty" yes "$(tmp_empty)"
+done
+
+echo "== the git settings of the user do not change the run"
+reset_fake
+mkdir -p "$WORK/hooks"; printf '#!/bin/sh\nexit 1\n' > "$WORK/hooks/pre-commit"; chmod +x "$WORK/hooks/pre-commit"
+printf '[core]\n\thooksPath = %s\n' "$WORK/hooks" > "$WORK/hooks/.gitconfig"
+saved_home="$HOME"; HOME="$WORK/hooks"
+run_check --model "$MODEL"
+HOME="$saved_home"
+check "a global hook that refuses every commit: exit 0" 0 "$code"
+
 echo "== usage errors"
 reset_fake
 run_check
