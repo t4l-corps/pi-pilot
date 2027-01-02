@@ -223,7 +223,7 @@ cmd_run() {
   local research_violation=0
   if [ "${KIND:-change}" = "research" ]; then
     local changed commits
-    changed=$(git --no-optional-locks -C "$WT_DIR" status --porcelain 2>/dev/null)
+    changed=$(work_status "$WT_DIR" 2>/dev/null)
     commits=$(git -C "$WT_DIR" log --oneline "$BASE_SHA..HEAD" 2>/dev/null)
     if [ -n "$changed" ] || [ -n "$commits" ]; then
       research_violation=1
@@ -338,7 +338,7 @@ check_turn_scope() {
 
 write_summary() { # code failure [violation]
   local code="$1" failure="$2" violation="${3:-0}" changed commits auth check_text
-  changed=$(git --no-optional-locks -C "$WT_DIR" status --porcelain 2>/dev/null)
+  changed=$(work_status "$WT_DIR" 2>/dev/null)
   commits=$(git -C "$WT_DIR" log --oneline "$BASE_SHA..HEAD" 2>/dev/null)
   {
     echo "# Pi worker: $WORKER"

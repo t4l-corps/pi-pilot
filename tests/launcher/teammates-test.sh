@@ -97,4 +97,17 @@ check "failed send keeps turn count" 1 "$(jq -r .turns "$PI_PILOT_HOME/teams/app
 check "turn count after recovery" 2 "$(jq -r .turns "$PI_PILOT_HOME/teams/app/keep1/teammate.json")"
 "$PW" clean keep1 --force >/dev/null 2>&1
 
+echo "== teammates: untracked files hidden by git config"
+git -C "$WORK/repos/app" config status.showUntrackedFiles no
+mode success_nochanges; "$PW" spawn lst $T >/dev/null 2>&1
+echo new > "$PI_PILOT_HOME/worktrees/app/lst/loose.txt"
+check "list counts a new file that git hides" 1 "$("$PW" status --json 2>/dev/null | jq -r '.[] | select(.worker == "lst") | .changed_files')"
+echo loose > "$WORK/repos/app/main-loose.txt"
+err=$("$PW" spawn lst2 $T 2>&1 >/dev/null); check "spawn warns about a new file in the main checkout" yes "$(truthy grep -q 'uncommitted changes' <<< "$err")"
+rm -f "$WORK/repos/app/main-loose.txt"
+mode success; "$PW" spawn rd --role researcher --message "where is x?" >/dev/null 2>&1
+check "a read role that creates a file exits 3" 3 "$?"
+"$PW" clean rd --force >/dev/null 2>&1; "$PW" clean lst2 --force >/dev/null 2>&1; "$PW" clean lst --force >/dev/null 2>&1
+git -C "$WORK/repos/app" config --unset status.showUntrackedFiles
+
 finish

@@ -101,4 +101,25 @@ git -C "$kid4_wt" clean -fdq
 check "agent/kid4 kept after refusal" yes "$(truthy git show-ref --verify --quiet refs/heads/agent/kid4)"
 for w in par kid kid2 kid3 kid4; do "$PW" clean "$w" --force >/dev/null 2>&1; done
 
+echo "== clean sees new files when git hides untracked files"
+git config status.showUntrackedFiles no
+mode success; "$PW" spawn hid $T >/dev/null 2>&1
+HW="$PI_PILOT_HOME/worktrees/app/hid"
+echo lost > "$HW/new-file.txt"
+check "the new file is hidden from plain status" "" "$(git -C "$HW" status --porcelain)"
+"$PW" clean hid >/dev/null 2>&1; check "clean refuses a new file when untracked files are hidden" 65 "$?"
+check "the new file is still there after the refusal" yes "$(truthy test -f "$HW/new-file.txt")"
+check "the worktree is kept after the refusal" yes "$(truthy test -d "$HW")"
+"$PW" clean hid --force >/dev/null 2>&1
+
+mode success; "$PW" spawn broke $T >/dev/null 2>&1
+BW="$PI_PILOT_HOME/worktrees/app/broke"
+printf garbage > "$(git -C "$BW" rev-parse --path-format=absolute --git-path index)"
+check "git status fails in the broken worktree" no "$(truthy git -C "$BW" status --porcelain)"
+err=$("$PW" clean broke 2>&1 >/dev/null); check "clean refuses when git status fails" 65 "$?"
+check "the failed status is named, not read as no changes" yes "$(truthy grep -q 'cannot check' <<< "$err")"
+check "the broken worktree is kept" yes "$(truthy test -d "$BW")"
+"$PW" clean broke --force >/dev/null 2>&1
+git config --unset status.showUntrackedFiles
+
 finish

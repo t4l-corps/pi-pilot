@@ -41,6 +41,14 @@ require_cmd() { command -v "$1" >/dev/null 2>&1 || die "'$1' not found in PATH";
 
 lower() { printf '%s' "$1" | tr 'A-Z' 'a-z'; }
 
+# The changes git sees in DIR (and the pathspecs after it), new files included. A user's
+# status.showUntrackedFiles=no would hide them, and clean would then delete them. Keeps the exit
+# code of git: the caller decides what a failure means.
+work_status() { # dir [pathspec...]
+  local dir="$1"; shift
+  git --no-optional-locks -C "$dir" status --porcelain --untracked-files=normal -- "$@"
+}
+
 task_kind() { # task_file; echoes "research" or "change"
   local first
   first=$(awk 'NF { sub(/^[[:space:]]+/, ""); print; exit }' "$1" 2>/dev/null || true)

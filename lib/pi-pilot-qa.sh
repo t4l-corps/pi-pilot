@@ -111,7 +111,7 @@ cmd_qa() {
   case "$state" in running|starting) die "'$worker' is $state; wait for it first" ;; esac
   # The snapshot would accept these files, and only the orchestrator can do that.
   while IFS= read -r file; do
-    [ -z "$(git --no-optional-locks -C "$WT_DIR" status --porcelain -- ":(literal)$file" 2>/dev/null)" ] \
+    [ -z "$(work_status "$WT_DIR" ":(literal)$file" 2>/dev/null)" ] \
       || die "'$worker' changed $file, which is outside its task: undo it, commit it, or allow it with '$PROG send $worker --file'"
   done < <(sed -n -E 's/^(outside|forbidden)	([^	]*).*/\2/p' "$dir/scope" 2>/dev/null)
   code=$(cat "$STATE_PREFIX.exit" 2>/dev/null)
@@ -145,7 +145,7 @@ cmd_qa() {
   if [ "$code" -ne 0 ]; then
     status=UNKNOWN
     error="the QA run ended with exit $code${error:+; $error}"
-    if [ -n "$(git --no-optional-locks -C "$PI_PILOT_HOME/worktrees/$REPO_NAME/$qa" status --porcelain 2>/dev/null)" ]; then error="$error; files changed during QA"; fi
+    if [ -n "$(work_status "$PI_PILOT_HOME/worktrees/$REPO_NAME/$qa" 2>/dev/null)" ]; then error="$error; files changed during QA"; fi
   elif [ "$status" = BLOCKED ]; then
     status=UNKNOWN; error="QA could not check the work"
   elif [ "$status" = PASS ]; then

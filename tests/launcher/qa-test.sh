@@ -122,4 +122,15 @@ git -C "$WT/w1" checkout -q --detach; qa w1 "${M[@]}"; check "not on its branch:
 PI_PILOT_ZDR_REPOS=app qa w1 --model opencode-go/longcat-1; check "the policy of private repositories applies" 65 "$code"
 check "an old result does not stay" no "$(truthy test -e "$PI_PILOT_HOME/teams/app/w1/qa.json")"
 
+echo "== qa: sees a file that git hides as untracked"
+git -C "$APP" config status.showUntrackedFiles no
+worker hide 'echo hi > hello.txt; echo stray > stray.txt'
+git -C "$APP" config --unset status.showUntrackedFiles
+check "the file is outside the task" yes "$(truthy grep -q 'stray.txt' "$PI_PILOT_HOME/teams/app/hide/scope")"
+git -C "$APP" config status.showUntrackedFiles no
+all_ran; says PASS; qa hide "${M[@]}"; check "hidden untracked file: exit 65" 65 "$code"
+check "hidden untracked file: named" yes "$(truthy grep -q 'stray.txt' <<<"$out")"
+git -C "$APP" config --unset status.showUntrackedFiles
+qa hide "${M[@]}"; check "default config: still refused" 65 "$code"
+
 finish

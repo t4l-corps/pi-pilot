@@ -40,8 +40,11 @@ cmd_clean() {
   fi
 
   if [ "$force" -eq 0 ]; then
-    if [ -d "$WT_DIR" ] && [ -n "$(git --no-optional-locks -C "$WT_DIR" status --porcelain 2>/dev/null)" ]; then
-      die "worktree has uncommitted changes: $WT_DIR (review/commit them, or use --force)"
+    # A failing status is not "no changes": refuse rather than delete what it could not see.
+    if [ -d "$WT_DIR" ]; then
+      local changed
+      changed=$(work_status "$WT_DIR") || die "cannot check $WT_DIR for uncommitted changes (git status failed; use --force to discard)"
+      [ -z "$changed" ] || die "worktree has uncommitted changes: $WT_DIR (review/commit them, or use --force)"
     fi
     # Commits on the branch or on the worktree HEAD (even if detached) must be reachable
     # from some local non-agent branch.
