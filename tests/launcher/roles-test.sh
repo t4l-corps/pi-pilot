@@ -301,6 +301,31 @@ mode success
 "$PW" send m1 --message "again" >/dev/null 2>&1; check "send to an extends role exit 0" 0 "$?"
 check "send keeps the inherited tools" yes "$(truthy grep -qE -- '--tools read,bash,edit,write,grep,find,ls( |$)' "$B/last-pi-args")"
 
+echo "== roles: the run file records the tier the role ended with"
+mkrole tierown <<'EOF2'
+---
+name: tierown
+description: Sets its own tier over the implementer's
+extends: implementer
+tier: complex
+---
+TIEROWN-MARK
+EOF2
+mode success
+"$PW" spawn t1 --role tierown --message hi --model opencode-go/glm-5.3-flash >/dev/null 2>&1; check "own tier exit 0" 0 "$?"
+check "own tier wins over the base tier" yes "$(truthy grep -qx 'ROLE_TIER=complex' "$(logs)"/t1-*.meta)"
+mkrole tierbase <<'EOF2'
+---
+name: tierbase
+description: Inherits the mechanical tier of the researcher
+extends: researcher
+---
+TIERBASE-MARK
+EOF2
+mode success_nochanges
+"$PW" spawn t2 --role tierbase --message hi >/dev/null 2>&1; check "inherited mechanical tier exit 0" 0 "$?"
+check "inherited tier is the base's, not normal" yes "$(truthy grep -qx 'ROLE_TIER=mechanical' "$(logs)"/t2-*.meta)"
+
 echo "== roles: a failover pick uses the inherited tier"
 mkrole qt <<'EOF2'
 ---
