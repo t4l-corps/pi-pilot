@@ -355,9 +355,9 @@ write_summary() { # code failure [violation]
     [ -s "${HANDOFF:-}" ] && echo "- Handoff: $(load_handoff_lib; handoff_line "$HANDOFF")"
     [ -n "$failure" ] && { echo; echo "Failure:"; echo '```text'; echo "$failure"; echo '```'; }
     if [ "${QUOTA_HIT:-0}" -eq 1 ]; then
-      local tier pick pick_model role_f
-      tier=""
-      role_f=$(role_file "$ROLE" 2>/dev/null) && tier=$(role_field "$role_f" tier 2>/dev/null)
+      # The tier is the one the role ended with, inherited or not (write_meta saves it).
+      local tier pick pick_model
+      tier="${ROLE_TIER:-}"
       pick=""
       if [ -n "$tier" ]; then
         pick=$(default_model "$tier" 2>/dev/null) || pick=""

@@ -54,6 +54,7 @@ write_meta() { # meta
     printf 'KIND=%q\n' "$kind"
     printf 'ROLE=%q\n' "$ROLE"
     printf 'ROLE_TOOLS=%q\n' "$ROLE_TOOLS"
+    printf 'ROLE_TIER=%q\n' "$ROLE_TIER"
     printf 'ACCESS=%q\n' "$ROLE_ACCESS"
     printf 'PROMPT_MODE=%q\n' "$ROLE_PROMPT_MODE"
     printf 'SYSTEM_FILE=%q\n' "$SYSTEM_FILE"
@@ -319,7 +320,7 @@ cmd_spawn() {
   TEAM_DIR=$(team_dir "$REPO_NAME" "$worker")
   mkdir -p "$TEAM_DIR" || { rollback_spawn; die "cannot create $TEAM_DIR"; }
   SYSTEM_FILE="$TEAM_DIR/system.md"
-  { role_body "$ROLE_FILE"; if [ -n "$prompt_file" ]; then echo; cat "$prompt_file"; fi; } > "$SYSTEM_FILE" \
+  { role_prompt; if [ -n "$prompt_file" ]; then echo; cat "$prompt_file"; fi; } > "$SYSTEM_FILE" \
     || { rollback_spawn; die "cannot write $SYSTEM_FILE"; }
   SESSION_ID="pi-$worker-$ts"; TURN=1
   local extensions_json

@@ -121,7 +121,7 @@ pi-pilot status                 # workers per repo
 pi-pilot clean docs-api         # refuses if work is uncommitted or not integrated; --force to discard
 ```
 
-Every worker is a teammate with a role (`--role <name>`). Built-in roles live in `roles/` in this repository; user roles in `~/.pi-pilot/roles/<role>.md` override built-ins with the same name. A role file has frontmatter (`name`, `description`, `access: write|read`, `tools`, `tier`, optional `prompt_mode: append|replace` and `thinking`) and its body becomes the system prompt. A `read` role cannot have `edit` or `write` tools. Without `--role`, a task file starting with `# Research:` spawns a `researcher`, anything else an `implementer`. `--prompt-file` appends task-specific instructions to the role prompt.
+Every worker is a teammate with a role (`--role <name>`). Built-in roles live in `roles/` in this repository; user roles in `~/.pi-pilot/roles/<role>.md` override built-ins with the same name. A role file has frontmatter (`name`, `description`, `access: write|read`, `tools`, `tier`, optional `prompt_mode: append|replace` and `thinking`) and its body becomes the system prompt. A `read` role cannot have `edit` or `write` tools. A role can `extends: <role>` one other role (not one that extends too): it inherits `access`, `tools`, `tier`, `prompt_mode` and `thinking` unless it sets its own, and its system prompt is the base body, an empty line, then its own body. `name` and `description` are not inherited. A role that extends its own name is an error, even a user `implementer` with `extends: implementer`: it does not mean the built-in one. A base that has `extends` too is an error as well, so a user `implementer` with its own `extends` makes `backend`, `frontend` and `devops` fail. Without `--role`, a task file starting with `# Research:` spawns a `researcher`, anything else an `implementer`. `--prompt-file` appends task-specific instructions to the role prompt.
 
 | Role | Access | Tier | Use for |
 |---|---|---|---|
@@ -129,6 +129,9 @@ Every worker is a teammate with a role (`--role <name>`). Built-in roles live in
 | `researcher` | read | mechanical | Research with `path:line` citations (default for `# Research:` tasks) |
 | `critic` | read | normal | Adversarial review of a design, plan, or diff, argued over turns |
 | `judge` | read | normal | Ranking anonymized results of the same task with a structured verdict |
+| `backend` | write | normal | Server-side changes: contracts, input validation, error paths, migrations (extends `implementer`) |
+| `frontend` | write | normal | UI changes: existing components and styles, loading, empty and error states, accessibility (extends `implementer`) |
+| `devops` | write | normal | Scripts and pipelines: idempotence, no secrets in files or logs, dry runs, rollback (extends `implementer`) |
 
 `send` runs the next turn in the same Pi session, so the teammate keeps everything it already read and did; use it to answer questions, send review fixes, or continue work. One turn at a time: `send` while a turn is running exits 65. `show` prints turn summaries. `--tmux` runs the turn in a detached tmux session named `pi-<repo>-<worker>` (`tmux attach -t …`); `send --tmux` opens a window in the same session.
 
@@ -338,7 +341,7 @@ lib/pi-pilot-scope.sh              changed files against the lists of the task
 lib/pi-pilot-handoff.sh            result block of a worker against what ran, and report
 lib/pi-pilot-qa.sh                 snapshot and independent check of the work
 models.default.conf                shipped model policy (copied to ~/.pi-pilot/models.conf on the first `models set`)
-roles/                             built-in teammate roles (implementer, researcher, critic, judge, qa)
+roles/                             built-in teammate roles (implementer, backend, frontend, devops, researcher, critic, judge, qa)
 skill/pi-pilot/SKILL.md            Claude Code skill
 skill/pi-pilot/worker-contract.md
 skill/pi-pilot/task-template.md
