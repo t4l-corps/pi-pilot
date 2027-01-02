@@ -261,7 +261,9 @@ for r in backend frontend devops; do
   check "$r records the role" "$r" "$(tj "b-$r" .role)"
   check "$r inherits implementer access" write "$(tj "b-$r" .access)"
   check "$r inherits implementer tools" yes "$(truthy grep -qE -- '--tools read,bash,edit,write,grep,find,ls( |$)' "$B/last-pi-args")"
-  check "$r prompt starts with the implementer body" yes "$(truthy cmp -s -n "$(wc -c < "$BODY_IMPL" | tr -d ' ')" "$BODY_IMPL" "$PI_PILOT_HOME/teams/app/b-$r/system.md")"
+  # Not `cmp -n`: macOS does not have it.
+  head -c "$(wc -c < "$BODY_IMPL" | tr -d ' ')" "$PI_PILOT_HOME/teams/app/b-$r/system.md" > "$WORK/prompt-start"
+  check "$r prompt starts with the implementer body" yes "$(truthy cmp -s "$BODY_IMPL" "$WORK/prompt-start")"
   check "$r has a description" yes "$(truthy grep -q '^description: .' "$REPO_DIR/roles/$r.md")"
   check "$r extends implementer" yes "$(truthy grep -qx 'extends: implementer' "$REPO_DIR/roles/$r.md")"
   n=$(body_of "$REPO_DIR/roles/$r.md" | wc -l | tr -d ' ')
