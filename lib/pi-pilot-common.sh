@@ -429,6 +429,16 @@ load_qa_lib() {
   . "$repo/lib/pi-pilot-qa.sh"; QA_LIB_LOADED=1
 }
 
+# Optional: a missing or broken repeat library only turns the warning off. Returns 1 in that case,
+# and spawn does not stop. Unlike the loaders above, it never calls die.
+load_repeat_lib() {
+  [ -n "${REPEAT_LIB_LOADED:-}" ] && return 0
+  local repo; repo=$(asset_dir 2>/dev/null) || return 1
+  [ -f "$repo/lib/pi-pilot-repeat.sh" ] || return 1
+  . "$repo/lib/pi-pilot-repeat.sh" || return 1
+  REPEAT_LIB_LOADED=1
+}
+
 load_scope_lib() {
   [ -n "${SCOPE_LIB_LOADED:-}" ] && return 0
   local repo; repo=$(asset_dir) || die "cannot locate the pi-pilot clone (needed for lib/pi-pilot-scope.sh)"

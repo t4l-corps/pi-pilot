@@ -19,6 +19,7 @@ if [ "$1" = --list-models ]; then
   exit 0
 fi
 echo "$*" > "$FAKE_DIR/last-pi-args"
+printf '%s\n' "${PI_PILOT_COMPARE:-unset}" > "$FAKE_DIR/last-compare-env"
 printf '%s\n' "${TMPDIR:-}" > "$FAKE_DIR/last-tmpdir"
 printf '%s\n' "${PI_PILOT_HOME:-}" "${PI_PILOT_LIVE_HOME:-}" "${PI_PILOT_WORKER_REPO:-}" > "$FAKE_DIR/last-worker-env"
 env | grep '^PI_PILOT_WATCHDOG_' | sort > "$FAKE_DIR/last-watchdog-env"
@@ -49,6 +50,9 @@ case "$mode" in
   ratelimit429) start; ev '{"type":"message_end","message":{"role":"assistant","stopReason":"error","errorMessage":"429 Too Many Requests","content":[]}}'; ev '{"type":"agent_settled"}' ;;
   error0) start; ev '{"type":"message_end","message":{"role":"assistant","stopReason":"error","errorMessage":"401 bad key","content":[]}}'; ev '{"type":"agent_settled"}' ;;
   exit7) start; exit 7 ;;
+  exit130) start; exit 130 ;;
+  exit143) start; exit 143 ;;
+  authstderr) start; echo "Error: 401 Unauthorized, invalid API key" >&2; exit 1 ;;
   garbage) start; echo "not json at all"; echo 42; asst stop; ev '{"type":"agent_settled"}' ;;
   garbage_mid) start; for i in 1 2 3; do echo "garbage line $i"; ev '{"type":"tool_execution_start","toolName":"read","args":{"path":"f"}}'; sleep 0.3; done; asst stop; ev '{"type":"agent_settled"}' ;;
   nullcmd) start; ev '{"type":"tool_execution_start","toolName":"bash","args":{}}'; ev '{"type":"tool_execution_start"}'; asst stop; ev '{"type":"agent_settled"}' ;;

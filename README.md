@@ -121,6 +121,8 @@ pi-pilot status                 # workers per repo
 pi-pilot clean docs-api         # refuses if work is uncommitted or not integrated; --force to discard
 ```
 
+`spawn` warns on stderr when the same task text already failed, or ended with questions (a BLOCKED handoff, or a watchdog cut that left it only able to ask), earlier in this repository, and gives the path of that run's summary; it starts the worker anyway. Provider and connection errors and interrupted runs do not count. Judge and QA spawns and compare contestants never warn, but the runs of an earlier compare still count as history.
+
 Every worker is a teammate with a role (`--role <name>`). Built-in roles live in `roles/` in this repository; user roles in `~/.pi-pilot/roles/<role>.md` override built-ins with the same name. A role file has frontmatter (`name`, `description`, `access: write|read`, `tools`, `tier`, optional `prompt_mode: append|replace` and `thinking`) and its body becomes the system prompt. A `read` role cannot have `edit` or `write` tools. A role can `extends: <role>` one other role (not one that extends too): it inherits `access`, `tools`, `tier`, `prompt_mode` and `thinking` unless it sets its own, and its system prompt is the base body, an empty line, then its own body. `name` and `description` are not inherited. A role that extends its own name is an error, even a user `implementer` with `extends: implementer`: it does not mean the built-in one. A base that has `extends` too is an error as well, so a user `implementer` with its own `extends` makes `backend`, `frontend` and `devops` fail. Without `--role`, a task file starting with `# Research:` spawns a `researcher`, anything else an `implementer`. `--prompt-file` appends task-specific instructions to the role prompt.
 
 | Role | Access | Tier | Use for |
@@ -337,6 +339,7 @@ lib/pi-pilot-update.sh             version, update, pin, unpin, and the session 
 lib/pi-pilot-models.sh             model catalog, policy, budgets, and failover library
 lib/pi-pilot-ratings.sh            verdict log, Elo, and model suggestions
 lib/pi-pilot-compare.sh            compare runs, blind bundle, and judge
+lib/pi-pilot-repeat.sh             warning about a task that already failed or ended with questions
 lib/pi-pilot-scope.sh              changed files against the lists of the task
 lib/pi-pilot-handoff.sh            result block of a worker against what ran, and report
 lib/pi-pilot-qa.sh                 snapshot and independent check of the work
