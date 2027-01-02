@@ -12,7 +12,7 @@ ran() { # command exit_code: a bash call of the worker
 }
 says() { printf '## Summary\nDone.\n\n```handoff\n%s\n```\n' "$1" > "$B/answer"; }
 # saved <worker> <jq filter>: a value of the newest handoff file
-saved() { jq -r "$2" "$(ls -t "$(logs)/$1"-*.handoff.json | head -n 1)"; }
+saved() { local files=("$(logs)/$1"-*.handoff.json); jq -r "$2" "${files[${#files[@]}-1]}"; }
 spawn() { out=$("$PW" spawn "$1" --message "do it" "${M[@]}" 2>&1); code=$?; }
 # invalid <name> <part of the error>: the answer of the worker is not a valid handoff
 invalid() {
