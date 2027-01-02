@@ -307,7 +307,7 @@ cmd_spawn() {
 
   claim_repo_name
 
-  if [ -n "$(git --no-optional-locks -C "$REPO_ROOT" status --porcelain 2>/dev/null)" ]; then
+  if [ -n "$(work_status "$REPO_ROOT" 2>/dev/null)" ]; then
     info "warning: main repo has uncommitted changes; the worker starts from $base and will not see them"
   fi
 
@@ -400,7 +400,7 @@ _status_rows() { # text|json; reads only_repo from cmd_status. json prints one o
       if [ -n "$ts" ] && [ -f "$STATE_PREFIX-$ts.meta" ]; then
         model=$(sed -n "s/^MODEL=//p" "$STATE_PREFIX-$ts.meta")
       fi
-      changed=$(git --no-optional-locks -C "$wt" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+      changed=$(work_status "$wt" 2>/dev/null | wc -l | tr -d ' ')
       if [ "$format" = json ]; then
         jq -n --arg repo "$repo" --arg worker "$worker" --arg role "$role" --arg turns "$turns" --arg state "$state" \
           --arg model "$model" --arg changed "$changed" --arg summary "${ts:+$STATE_PREFIX-$ts.summary.md}" '
