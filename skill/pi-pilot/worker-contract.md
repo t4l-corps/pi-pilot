@@ -59,7 +59,7 @@ describe what you already did. The orchestrator answers in the next turn.
 
 ## Final response format
 
-End your run with exactly these sections, in this order:
+End your run with exactly these sections, in this order, and then the [handoff block](#handoff-block):
 
 ```markdown
 ## Summary
@@ -77,3 +77,29 @@ End your run with exactly these sections, in this order:
 ## Questions / failures
 <blockers, assumptions made, files you needed but were not allowed to touch; "none" if none>
 ```
+
+## Handoff block
+
+The last thing in every final response, research included, is one fenced block of type `handoff` with JSON. Only skip it when your role asks for another final block.
+
+````markdown
+```handoff
+{
+  "status": "PASS",
+  "modified_files": ["src/a.ts"],
+  "verification_evidence": [
+    {"command": "npm test", "exit_code": 0, "passed": 12, "failed": 0, "error_trace": null}
+  ],
+  "blocker_summary": null,
+  "inferences": ["The API accepts an empty list; no test covers it."]
+}
+```
+````
+
+- `status`: `PASS` when every acceptance criterion is met and the required commands passed, `FAIL` when you finished and something does not pass, `BLOCKED` when you need an answer or a permission to go on.
+- `modified_files`: every file you created, changed or deleted; `[]` if none.
+- `verification_evidence`: the commands that prove the result, with the last exit code of each one. Copy each command exactly as you ran it, complete: pi-pilot looks for it among the commands that really ran in this turn, and one that it does not find is shown as never run. `passed` and `failed` are numbers, or `null` when the command does not count. `error_trace` has the lines that matter of a failure, or `null`. Use `[]` if you ran none.
+- `blocker_summary`: what stops you and what you need, or `null`.
+- `inferences`: what you believe but did not prove with a command; `[]` if nothing.
+
+The JSON must be valid: double quotes, no comments, and `\n` for a line break inside a text.

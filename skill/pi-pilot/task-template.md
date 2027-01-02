@@ -51,4 +51,4 @@
 
 ## Response format
 
-Follow the "Final response format" in the worker contract: Summary, Files modified, Commands run, Test results, Questions / failures.
+Follow the "Final response format" in the worker contract: Summary, Files modified, Commands run, Test results, Questions / failures, and the handoff block.

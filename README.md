@@ -246,6 +246,7 @@ pi-pilot models suggest implementer   # hint from the ratings; never escalates a
 - **ZDR repositories.** Some repositories must only be sent to providers with zero data retention (ZDR). The list is empty by default. Add one with `pi-pilot models set zdr-repo <name> on` (stored in `~/.pi-pilot/models.conf`) or with `PI_PILOT_ZDR_REPOS`. Names are case-insensitive substrings of the repo directory name and its remote URLs, so forks are covered too. A repository that matches accepts only local providers and the models in `PI_PILOT_ZDR_MODELS` (`provider/model[@YYYY-MM-DD]`, bare ids for `opencode-go`). The shipped list comes from <https://opencode.ai/docs/go/>; check it again from time to time, because some agreements are renewed for a limited period. Expired entries are rejected, with a warning from 7 days before. `pi-pilot models set zdr <provider/model[@YYYY-MM-DD]> on|off` adds or removes an entry on top of the environment list. Add one only after you check that provider's retention terms, and note that a router such as Copilot Auto can answer with any model in your plan.
 - **Muse Spark.** Muse Spark models (`muse-spark-*`) are never used; the launcher rejects them by hard rule, and `set unblock` cannot remove it.
 - **Read roles.** `researcher`, `critic`, and `judge` run read-only: any file change or commit during their turn is a contract violation and fails the run with exit 3.
+- **Claims against evidence.** Each worker ends with a `handoff` block: status (`PASS`, `FAIL`, `BLOCKED`), files, commands with their exit codes, blocker, and what it did not prove. pi-pilot compares those commands with the ones that ran in the turn and saves the result in `logs/<repo>/<name>-<ts>.handoff.json`; `pi-pilot report` shows it. A command counts as verified only if that exact command ran and its last run ended with the exit code the worker says. Without a valid block the status is `UNKNOWN`; the exit code of the run does not change.
 - **Files of the task.** After each turn of a role that can write, the launcher compares the changed files (new, deleted, committed, and both names of a renamed one) with *Allowed files* and *Forbidden files* of the task. A file outside fails the run with exit 3 and the summary names it; the change stays in the worktree. Forbidden wins. In both lists, start each item with a path: `` `src/a.ts` ``, `` `src/auth/` `` (everything inside), `` `src/*.ts` `` (one folder), `` `src/**/*.ts` `` (any depth) or `` `src/a.{js,ts}` ``; text after the path is only an explanation, and `None` means no file. A `send` keeps the lists of the last turn that had them, unless its `--file` brings its own. Without lists, or with `--message` at spawn, nothing is compared.
 
 ## Command reference
@@ -254,6 +255,7 @@ pi-pilot models suggest implementer   # hint from the ratings; never escalates a
 |---|---|
 | `pi-pilot spawn <name> [--role <r>] [--model <m>] (--task <file> \| --message <text>) [--prompt-file <f>] [--base <ref>] [--thinking <level>] [--extension <source> ...] [--limits <warn,cut,kill>\|off] [--tmux]` | Create a worktree on `agent/<name>` and run the first turn; an extension source may be an existing absolute file/directory, `npm:<spec>`, `git:<spec>`, or `builtin:<name>` (only trusted code; example: `--extension npm:pi-web-access`); see [Turn limits](#turn-limits) |
 | `pi-pilot send <name> (--message <text> \| --file <f>) [--repo <name>] [--limits <warn,cut,kill>\|off] [--tmux]` | Run the next turn in the same session (reuses the spawn's limits unless given) |
+| `pi-pilot report <name> [--turn N] [--repo <name>]` | Short result of a turn (last turn by default): status, files, commands, blocker and error |
 | `pi-pilot show <name> [--turn N \| --all] [--repo <name>]` | Print turn summaries (last turn by default) |
 | `pi-pilot status [--repo <name>] [--json]` | List workers per repo with role, turns, state, model, changed files |
 | `pi-pilot wait <name> [--repo <name>]` | Block until the worker finishes; print the summary and exit with its code |
@@ -331,6 +333,7 @@ lib/pi-pilot-models.sh             model catalog, policy, budgets, and failover 
 lib/pi-pilot-ratings.sh            verdict log, Elo, and model suggestions
 lib/pi-pilot-compare.sh            compare runs, blind bundle, and judge
 lib/pi-pilot-scope.sh              changed files against the lists of the task
+lib/pi-pilot-handoff.sh            result block of a worker against what ran, and report
 models.default.conf                shipped model policy (copied to ~/.pi-pilot/models.conf on the first `models set`)
 roles/                             built-in teammate roles (implementer, researcher, critic, judge)
 skill/pi-pilot/SKILL.md            Claude Code skill
