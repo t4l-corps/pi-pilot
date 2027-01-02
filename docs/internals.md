@@ -39,6 +39,8 @@ The first six libraries that `bin/pi-pilot` names are always loaded. Models, rat
 
 **Where is a model chosen?** In `_pick_model()`: first the best rated model for the role (`ratings_spawn_pick()`), then the first usable one of the tier (`default_model()`, which takes it from `failover_order()`). `--model` skips both. `enforce_retention_policy()` then refuses a model that a private repository does not accept.
 
+**Where does a role's prompt come from?** In `role_prompt()`: the base body when the role has `extends`, an empty line, then the role's own body. `load_role()` fills the settings of the base in where the role sets none (`role_value()`), and refuses a base that has `extends` too.
+
 **Where is a turn stopped?** In three places. The watchdog extension warns the worker and then takes its tools away. `start_kill_timer()` kills the process group at the last limit, also when Pi does not answer. `on_run_signal()` ends it when the launcher is interrupted.
 
 ## Files that pi-pilot writes

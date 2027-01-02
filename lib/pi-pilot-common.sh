@@ -61,12 +61,12 @@ role_file() { # role; echoes the role file (user dir first, then the clone's rol
   return 1
 }
 
-role_field() { # file key; value of a frontmatter key (inline "# comments" stripped)
+role_field() { # file key; value of a frontmatter key (inline "# comments" stripped; a comment alone is empty)
   awk -v k="$2" '
     NR == 1 { if ($0 != "---") exit; next }
     $0 == "---" { exit }
     { i = index($0, ":"); if (i && substr($0, 1, i - 1) == k) {
-        v = substr($0, i + 1); sub(/^[ \t]+/, "", v); sub(/[ \t]+#.*$/, "", v); sub(/[ \t]+$/, "", v)
+        v = substr($0, i + 1); sub(/^[ \t]+/, "", v); sub(/^#.*$/, "", v); sub(/[ \t]+#.*$/, "", v); sub(/[ \t]+$/, "", v)
         print v; exit } }' "$1"
 }
 
@@ -74,18 +74,55 @@ role_body() { # file; everything after the closing frontmatter line
   awk 'NR == 1 && $0 == "---" { fm = 1; next } fm && $0 == "---" { fm = 0; body = 1; next } body' "$1"
 }
 
-# Sets ROLE_FILE ROLE_ACCESS ROLE_TOOLS ROLE_TIER ROLE_PROMPT_MODE ROLE_THINKING; dies (65) if invalid.
+# The system prompt of the loaded role: the base body, an empty line, then the role's own body.
+role_prompt() {
+  if [ -n "$ROLE_BASE_FILE" ]; then role_body "$ROLE_BASE_FILE"; echo; fi
+  role_body "$ROLE_FILE"
+}
+
+role_check_file() { # role file; dies (65) unless the file has frontmatter and its name is the role
+  [ "$(sed -n 1p "$2")" = "---" ] || die "role file $2: missing frontmatter"
+  [ "$(role_field "$2" name)" = "$1" ] || die "role file $2: 'name' must be '$1'"
+}
+
+role_value() { # key; the loaded role's own value, else the base's (empty when neither sets it)
+  local v
+  v=$(role_field "$ROLE_FILE" "$1")
+  if [ -z "$v" ] && [ -n "$ROLE_BASE_FILE" ]; then v=$(role_field "$ROLE_BASE_FILE" "$1"); fi
+  echo "$v"
+}
+
+_role_read_conflict() { # file tool; access is 'read' but the tool needs write: say where the conflict comes from
+  if [ -n "$ROLE_BASE" ] && [ -z "$(role_field "$1" access)" ]; then
+    die "role file $1: access 'read' is inherited from '$ROLE_BASE', which forbids tool '$2'; set 'access: write' or remove '$2' from 'tools'"
+  fi
+  if [ -n "$ROLE_BASE" ] && [ -z "$(role_field "$1" tools)" ]; then
+    die "role file $1: tools are inherited from '$ROLE_BASE', and access 'read' forbids '$2'; set 'tools' without edit or write"
+  fi
+  die "role file $1: access 'read' forbids tool '$2'"
+}
+
+# Sets ROLE_FILE ROLE_BASE ROLE_BASE_FILE ROLE_ACCESS ROLE_TOOLS ROLE_TIER ROLE_PROMPT_MODE ROLE_THINKING;
+# dies (65) if invalid. 'extends' takes what the role does not set from its base; one level only.
 load_role() { # role
   local f t
   f=$(role_file "$1") || die "unknown role '$1' (looked in $PI_PILOT_HOME/roles and <clone>/roles)"
   ROLE_FILE="$f"
-  [ "$(sed -n 1p "$f")" = "---" ] || die "role file $f: missing frontmatter"
-  [ "$(role_field "$f" name)" = "$1" ] || die "role file $f: 'name' must be '$1'"
-  ROLE_ACCESS=$(role_field "$f" access)
-  ROLE_TOOLS=$(role_field "$f" tools)
-  ROLE_TIER=$(role_field "$f" tier)
-  ROLE_PROMPT_MODE=$(role_field "$f" prompt_mode)
-  ROLE_THINKING=$(role_field "$f" thinking)
+  role_check_file "$1" "$f"
+  ROLE_BASE=$(role_field "$f" extends)
+  ROLE_BASE_FILE=""
+  if [ -n "$ROLE_BASE" ]; then
+    [ "$ROLE_BASE" != "$1" ] || die "role file $f: a role cannot extend itself"
+    ROLE_BASE_FILE=$(role_file "$ROLE_BASE") || die "role file $f: extends unknown role '$ROLE_BASE' (looked in $PI_PILOT_HOME/roles and <clone>/roles)"
+    role_check_file "$ROLE_BASE" "$ROLE_BASE_FILE"
+    [ -z "$(role_field "$ROLE_BASE_FILE" extends)" ] || die "role file $f: base '$ROLE_BASE' ($ROLE_BASE_FILE) has 'extends' too; only one level of extends is allowed"
+  fi
+  # A field inherited from the base: one line here, and one in write_meta or cmd_spawn if the run needs it.
+  ROLE_ACCESS=$(role_value access)
+  ROLE_TOOLS=$(role_value tools)
+  ROLE_TIER=$(role_value tier)
+  ROLE_PROMPT_MODE=$(role_value prompt_mode)
+  ROLE_THINKING=$(role_value thinking)
   [ -n "$ROLE_PROMPT_MODE" ] || ROLE_PROMPT_MODE=append
   case "$ROLE_ACCESS" in write|read) ;; *) die "role file $f: access must be 'write' or 'read'" ;; esac
   case "$ROLE_TIER" in mechanical|normal|complex) ;; *) die "role file $f: tier must be mechanical, normal, or complex" ;; esac
@@ -94,7 +131,7 @@ load_role() { # role
   for t in $(printf '%s' "$ROLE_TOOLS" | tr ',' ' '); do
     case "$t" in
       read|bash|grep|find|ls) ;;
-      edit|write) [ "$ROLE_ACCESS" = write ] || die "role file $f: access 'read' forbids tool '$t'" ;;
+      edit|write) [ "$ROLE_ACCESS" = write ] || _role_read_conflict "$f" "$t" ;;
       *) die "role file $f: unknown tool '$t'" ;;
     esac
   done
