@@ -85,6 +85,8 @@ Do not run `update`, `pin` or `install.sh` from a checkout to try something: the
 
 The launcher tests, in `tests/launcher/`, run the real launcher with the fake Pi, `tests/fake-pi`. The fake reads what to do from a file, which `mode()` of `tests/launcher/helper.sh` writes: `success` changes a file, `success_nochanges` changes nothing, `script` runs the commands of a file, and others fail in the ways that Pi can fail. It also saves its arguments in `last-pi-args`, so a test can check how Pi was called.
 
+`scripts/real-model-check.sh` is the one check with the real Pi. A person runs it by hand before a release, with a local and a hosted model (CONTRIBUTING.md, Releases). Its tests, `tests/real-model-check-test.sh`, use the fake Pi and never call a model.
+
 To add a command, for example `pi-pilot hello`:
 
 1. Write the test first, in the file of its area or in a new `tests/launcher/hello-test.sh`; `tests/run.sh` finds it by its name.

@@ -97,6 +97,7 @@ scripts/conventions/check-title.sh "feat(models): your title"
 ## Releases
 
 - release-please opens a release pull request on `main` after user-facing commits (`feat`, `fix`, or a breaking change) reach `main`; commits that are only `docs`, `test`, or `chore` produce no release.
+- Before the release pull request is merged, run `scripts/real-model-check.sh --model <provider/model>` once with a local model and once with a hosted one. Both runs must pass. The hosted run costs money; the script prints the cost.
 - After a release, sync `dev` with a pull request from `main` into `dev`.
 
 ## Tests
