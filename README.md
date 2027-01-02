@@ -386,7 +386,7 @@ The launcher tests use a fake `pi` (no model calls, no cost) and a throwaway `PI
 
 ## Contributing
 
-See [ROADMAP.md](ROADMAP.md) for what comes next and [CONTRIBUTING.md](CONTRIBUTING.md) for how to take part. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+See [ROADMAP.md](ROADMAP.md) for what comes next, [CONTRIBUTING.md](CONTRIBUTING.md) for how to take part, and [docs/internals.md](docs/internals.md) for how the code works. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## License
 
