@@ -5,7 +5,7 @@ For whoever changes pi-pilot. [README.md](../README.md) says how to use it.
 ## From `spawn` to the summary
 
 1. `bin/pi-pilot` loads the libraries of `lib/` and calls `cmd_spawn()`.
-2. `cmd_spawn()` checks the arguments, loads the role (`load_role()`), chooses a model, and creates the worktree and the branch `agent/<worker>`. It copies the task, writes the run file (`write_meta()`) and starts the turn (`launch_run()`).
+2. `cmd_spawn()` checks the arguments, loads the role (`load_role()`), chooses a model, and creates the worktree and the branch `agent/<worker>`. It copies the task, writes the run file (`write_meta()`) and starts the turn (`launch_run()`). Just before the worktree is created, `_warn_repeated_task()` (in `lib/pi-pilot-repeat.sh`) warns on stderr if the same text already failed here: it compares the copy with the first turns in `tasks/` and reads the summaries of the matches; it never stops the spawn. `compare` sets `PI_PILOT_COMPARE=1` on its contestant spawns; `cmd_spawn()` reads it and unsets it, so the worker never sees it.
 3. The turn is another process, `pi-pilot _run <run file>`, which runs `cmd_run()`. It starts Pi in its own process group, with the role, the worker contract and the task, and waits.
 4. Pi writes one JSON event per line to a file. `detect_failure()` reads them: Pi can exit 0 after a provider error or an answer cut in half.
 5. `cmd_run()` checks the files that changed: none for read roles, and only those of the task for the others (`check_turn_scope()`).
@@ -29,13 +29,14 @@ For whoever changes pi-pilot. [README.md](../README.md) says how to use it.
 | `usage` | `lib/pi-pilot-usage.sh` |
 | `version`, `update`, `pin`, `unpin` and the session hook | `lib/pi-pilot-update.sh` |
 | The model catalog, tiers, budgets and failover | `lib/pi-pilot-models.sh`, `models.default.conf` |
+| The warning about a repeated task | `lib/pi-pilot-repeat.sh` |
 | Verdicts and ratings | `lib/pi-pilot-ratings.sh` |
 | `compare` | `lib/pi-pilot-compare.sh` |
 | The limits of a turn inside Pi | `extensions/pi-pilot-watchdog.ts` |
 | What the orchestrator and the workers are told | `skill/pi-pilot/SKILL.md`, `skill/pi-pilot/worker-contract.md`, `roles/` |
 | The installer | `install.sh`, `get.sh`, `scripts/post-update` |
 
-The first six libraries that `bin/pi-pilot` names are always loaded. Models, ratings, compare, scope, handoff and QA are loaded by `load_models_lib()` and the functions next to it, only by what needs them. The header of each library says what it uses from the others.
+The first six libraries that `bin/pi-pilot` names are always loaded. Models, ratings, compare, scope, handoff, QA and repeat are loaded by `load_models_lib()` and the functions next to it, only by what needs them. `load_repeat_lib()` returns a status instead of calling `die()`, so a missing repeat library only turns the warning off. The header of each library says what it uses from the others.
 
 **Where is a model chosen?** In `_pick_model()`: first the best rated model for the role (`ratings_spawn_pick()`), then the first usable one of the tier (`default_model()`, which takes it from `failover_order()`). `--model` skips both. `enforce_retention_policy()` then refuses a model that a private repository does not accept.
 
@@ -52,7 +53,7 @@ Everything is under `PI_PILOT_HOME` (`~/.pi-pilot` by default), never in the rep
 | `teams/<repo>/<worker>/teammate.json`: role, model, session, turns | `spawn`, `send` | almost every command |
 | `teams/<repo>/<worker>/system.md`: the text of the role | `spawn` | each turn |
 | `teams/<repo>/<worker>/qa.json`: the last QA and the commit it checked | `qa` | the orchestrator |
-| `tasks/<repo>/<worker>-<ts>.md`: the task or message of a turn | `spawn`, `send` | Pi, the check of files |
+| `tasks/<repo>/<worker>-<ts>.md`: the task or message of a turn | `spawn`, `send` | Pi, the check of files, the repeat warning |
 | `logs/<repo>/<worker>-<ts>.meta`: the run file | `write_meta()` | `cmd_run()`, `status` |
 | `logs/<repo>/<worker>-<ts>.jsonl`: the events of Pi | Pi | the summary, `usage`, budgets |
 | `logs/<repo>/<worker>-<ts>.summary.md` | `write_summary()` | `wait`, `show`, `compare` |

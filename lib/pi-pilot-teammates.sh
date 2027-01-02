@@ -162,6 +162,10 @@ _stop_local_down() { # model next_model task_copy
 }
 
 cmd_spawn() {
+  # compare sets this for its contestants. It is read here and removed, so the worker never sees it.
+  local from_compare=0
+  [ "${PI_PILOT_COMPARE:-}" = 1 ] && from_compare=1
+  unset PI_PILOT_COMPARE
   local worker="" task="" message="" prompt_file="" role="" model="" thinking="" base="HEAD" use_tmux=0
   local limits="${PI_PILOT_LIMITS:-$DEFAULT_LIMITS}"
   local -a extensions=()
@@ -310,6 +314,9 @@ cmd_spawn() {
   if [ -n "$(git --no-optional-locks -C "$REPO_ROOT" status --porcelain 2>/dev/null)" ]; then
     info "warning: main repo has uncommitted changes; the worker starts from $base and will not see them"
   fi
+
+  # Only a warning, so it comes after every check that can refuse the spawn.
+  if load_repeat_lib; then _warn_repeated_task "$task_copy" "$role" "$from_compare"; fi
 
   rm -f "$STATE_PREFIX.exit" "$STATE_PREFIX.pid" "$STATE_PREFIX.latest"
   if ! git -C "$REPO_ROOT" worktree add --quiet -b "$BRANCH" "$WT_DIR" "$base_sha"; then

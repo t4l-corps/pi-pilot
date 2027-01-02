@@ -174,7 +174,7 @@ cmd_compare() {
   while IFS='	' read -r L name m; do
     [ -n "$L" ] || continue
     if provider_is_local "${m%%/*}"; then continue; fi
-    "$self" spawn "$name" --role "$role" --task "$gdir/task.md" --model "$m" --base "$base_sha" ${tm:+"$tm"} \
+    env PI_PILOT_COMPARE=1 "$self" spawn "$name" --role "$role" --task "$gdir/task.md" --model "$m" --base "$base_sha" ${tm:+"$tm"} \
       > "$gdir/$L.out" 2>&1 < /dev/null &
     pid=$!
     echo "$L $pid" >> "$gdir/.pids"
@@ -186,7 +186,7 @@ EOF
   while IFS='	' read -r L name m; do
     [ -n "$L" ] || continue
     provider_is_local "${m%%/*}" || continue
-    _run_waiting "$gdir/$L.out" "$self" spawn "$name" --role "$role" --task "$gdir/task.md" --model "$m" --base "$base_sha" ${tm:+"$tm"}; code=$?
+    _run_waiting "$gdir/$L.out" env PI_PILOT_COMPARE=1 "$self" spawn "$name" --role "$role" --task "$gdir/task.md" --model "$m" --base "$base_sha" ${tm:+"$tm"}; code=$?
     if [ -n "$tm" ] && [ "$code" -eq 0 ]; then
       _run_waiting "$gdir/$L.out" "$self" wait "$name"; code=$?
     fi
