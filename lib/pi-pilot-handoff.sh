@@ -8,8 +8,10 @@
 #   error                  why it is UNKNOWN, else null
 #   modified_files         list of paths
 #   verification_evidence  list of {command, exit_code, passed, failed, error_trace, verified,
-#                          actual_exit_code}. verified: that exact command ran in this turn and its
-#                          last run ended with that exit code. actual_exit_code: null if it never ran
+#                          actual_exit_code, ran_inside}. verified: that exact command ran in this
+#                          turn and its last run ended with that exit code. actual_exit_code: null if
+#                          it never ran alone. ran_inside: the longer command that has it, or null;
+#                          its exit code says nothing about this one (cd x; npm test; echo done)
 #   blocker_summary        text or null
 #   inferences             list of texts
 
@@ -66,7 +68,8 @@ handoff_read() {
               | {command: $c, exit_code, passed, failed, error_trace,
                  verified: ($r != null and .exit_code != null
                    and (if $r.exact then .exit_code == $r.exit else (.exit_code == 0) == ($r.exit == 0) end)),
-                 actual_exit_code: $r.exit}],
+                 actual_exit_code: $r.exit,
+                 ran_inside: (if $r == null and $c != "" then [$ran[].command | select(contains($c))] | last else null end)}],
             blocker_summary, inferences: (.inferences // [])
           } end
         end
@@ -115,7 +118,8 @@ cmd_report() {
     (if (.modified_files | length) > 0 then "Files (\(.modified_files | length)): " + ([.modified_files[] | line] | cap(8) | join(", ")) else "Files: none" end),
     (if .error then empty elif (.verification_evidence | length) == 0 then "Commands: none" else "Commands:",
       ([.verification_evidence[]
-        | (if .verified then "verified " elif .actual_exit_code == null then "NEVER RAN" else "EXIT \(.actual_exit_code)   " end) as $mark
+        | (if .verified then "verified " elif .ran_inside != null then "NOT ALONE"
+           elif .actual_exit_code == null then "NEVER RAN" else "EXIT \(.actual_exit_code)   " end) as $mark
         | "  \($mark)  \(.command | line) (\(if .verified then "" else "claims " end)exit \(.exit_code // "unknown")"
           + (if .passed != null then ", \(.passed) passed" else "" end) + (if .failed != null then ", \(.failed) failed" else "" end) + ")"]
         | if length > 6 then .[0:6] + ["  ... and \(length - 6) more"] else . end | .[]) end),

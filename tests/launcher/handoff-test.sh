@@ -23,12 +23,13 @@ invalid() {
 }
 
 echo "== handoff: a valid block"
-: > "$B/events"; ran "npm test" 0; ran "npm run lint" 1; ran "npm run build" 1; ran "npm run build" 0
+: > "$B/events"; ran "npm test" 0; ran "npm run lint" 1; ran "npm run build" 1; ran "npm run build" 0; ran "cd /w; npm run types; echo done" 0
 says '{"status":"PASS","modified_files":["src/a.ts","src/b.ts"],"verification_evidence":[
   {"command":"npm test","exit_code":0,"passed":12,"failed":0,"error_trace":null},
   {"command":" npm run build ","exit_code":0},
   {"command":"npm run lint","exit_code":0},
-  {"command":"npm run e2e","exit_code":0}],
+  {"command":"npm run e2e","exit_code":0},
+  {"command":"npm run types","exit_code":0}],
   "blocker_summary":null,"inferences":["the API is stable"]}'
 spawn w1; check "exit code" 0 "$code"
 check "status" PASS "$(saved w1 .status)"
@@ -38,8 +39,9 @@ check "a command that ran is verified" true "$(saved w1 '.verification_evidence[
 check "spaces around do not matter; the last run counts" true "$(saved w1 '.verification_evidence[1].verified')"
 check "another exit code is not verified" "false 1" "$(saved w1 '.verification_evidence[2] | "\(.verified) \(.actual_exit_code)"')"
 check "a command that never ran is not verified" "false null" "$(saved w1 '.verification_evidence[3] | "\(.verified) \(.actual_exit_code)"')"
+check "inside a longer command is not verified" "false cd /w; npm run types; echo done" "$(saved w1 '.verification_evidence[4] | "\(.verified) \(.ran_inside)"')"
 check "missing counts are null" null "$(saved w1 '.verification_evidence[1].passed')"
-check "the summary has the result" yes "$(truthy grep -qxF -- '- Handoff: PASS (2 of 4 commands verified)' <<<"$out")"
+check "the summary has the result" yes "$(truthy grep -qxF -- '- Handoff: PASS (2 of 5 commands verified)' <<<"$out")"
 
 echo "== report"
 out=$("$PW" report w1 2>&1); check "report exit 0" 0 "$?"
@@ -48,6 +50,7 @@ check "report files" yes "$(truthy grep -q 'src/b.ts' <<<"$out")"
 check "report verified" yes "$(truthy grep -qE 'verified +npm test \(exit 0, 12 passed, 0 failed\)' <<<"$out")"
 check "report never ran" yes "$(truthy grep -qE 'NEVER RAN +npm run e2e' <<<"$out")"
 check "report another exit code" yes "$(truthy grep -qE 'EXIT 1 +npm run lint \(claims exit 0' <<<"$out")"
+check "report inside a longer command" yes "$(truthy grep -qE 'NOT ALONE +npm run types' <<<"$out")"
 check "report inferences" yes "$(truthy grep -q 'the API is stable' <<<"$out")"
 
 : > "$B/events"; ran "make" 2
