@@ -44,6 +44,7 @@ Usage:
   $PROG send <name> (--message <text> | --file <f>) [--repo <name>] [--limits <warn,cut,kill>|off] [--tmux]
   $PROG show <name> [--turn N | --all] [--repo <name>]
   $PROG report <name> [--turn N] [--repo <name>]
+  $PROG qa <worker> [--model <m>] [--thinking <level>] [--limits <warn,cut,kill>|off] [--repo <name>]
   $PROG status [--repo <name>] [--json]
   $PROG wait <name> [--repo <name>]
   $PROG clean <name> [--repo <name>] [--force]
@@ -159,6 +160,7 @@ case "$sub" in
   spawn) cmd_spawn "$@" ;;
   send) cmd_send "$@" ;;
   show) cmd_show "$@" ;;
+  qa) load_qa_lib; cmd_qa "$@" ;;
   report) load_handoff_lib; cmd_report "$@" ;;
   status) cmd_status "$@" ;;
   wait) cmd_wait "$@" ;;

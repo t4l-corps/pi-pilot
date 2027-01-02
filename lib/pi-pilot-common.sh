@@ -384,6 +384,14 @@ load_handoff_lib() {
   . "$repo/lib/pi-pilot-handoff.sh"; HANDOFF_LIB_LOADED=1
 }
 
+load_qa_lib() {
+  [ -n "${QA_LIB_LOADED:-}" ] && return 0
+  load_handoff_lib
+  local repo; repo=$(asset_dir) || die "cannot locate the pi-pilot clone (needed for lib/pi-pilot-qa.sh)"
+  [ -f "$repo/lib/pi-pilot-qa.sh" ] || die "missing $repo/lib/pi-pilot-qa.sh; reinstall or update pi-pilot"
+  . "$repo/lib/pi-pilot-qa.sh"; QA_LIB_LOADED=1
+}
+
 load_scope_lib() {
   [ -n "${SCOPE_LIB_LOADED:-}" ] && return 0
   local repo; repo=$(asset_dir) || die "cannot locate the pi-pilot clone (needed for lib/pi-pilot-scope.sh)"
