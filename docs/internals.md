@@ -24,6 +24,7 @@ For whoever changes pi-pilot. [README.md](../README.md) says how to use it.
 | How Pi is called, when a turn fails, what the summary says | `lib/pi-pilot-run.sh` |
 | Which files a task allows | `lib/pi-pilot-scope.sh` |
 | The result block of a worker and `report` | `lib/pi-pilot-handoff.sh` |
+| `qa`: the snapshot, what QA is told, when a `PASS` is doubted | `lib/pi-pilot-qa.sh`, `roles/qa.md` |
 | `clean` and `prune` | `lib/pi-pilot-clean.sh` |
 | `usage` | `lib/pi-pilot-usage.sh` |
 | `version`, `update`, `pin`, `unpin` and the session hook | `lib/pi-pilot-update.sh` |
@@ -34,7 +35,7 @@ For whoever changes pi-pilot. [README.md](../README.md) says how to use it.
 | What the orchestrator and the workers are told | `skill/pi-pilot/SKILL.md`, `skill/pi-pilot/worker-contract.md`, `roles/` |
 | The installer | `install.sh`, `get.sh`, `scripts/post-update` |
 
-The first six libraries that `bin/pi-pilot` names are always loaded. Models, ratings, compare, scope and handoff are loaded by `load_models_lib()` and the functions next to it, only by what needs them. The header of each library says what it uses from the others.
+The first six libraries that `bin/pi-pilot` names are always loaded. Models, ratings, compare, scope, handoff and QA are loaded by `load_models_lib()` and the functions next to it, only by what needs them. The header of each library says what it uses from the others.
 
 **Where is a model chosen?** In `_pick_model()`: first the best rated model for the role (`ratings_spawn_pick()`), then the first usable one of the tier (`default_model()`, which takes it from `failover_order()`). `--model` skips both. `enforce_retention_policy()` then refuses a model that a private repository does not accept.
 
@@ -48,6 +49,7 @@ Everything is under `PI_PILOT_HOME` (`~/.pi-pilot` by default), never in the rep
 |---|---|---|
 | `teams/<repo>/<worker>/teammate.json`: role, model, session, turns | `spawn`, `send` | almost every command |
 | `teams/<repo>/<worker>/system.md`: the text of the role | `spawn` | each turn |
+| `teams/<repo>/<worker>/qa.json`: the last QA and the commit it checked | `qa` | the orchestrator |
 | `tasks/<repo>/<worker>-<ts>.md`: the task or message of a turn | `spawn`, `send` | Pi, the check of files |
 | `logs/<repo>/<worker>-<ts>.meta`: the run file | `write_meta()` | `cmd_run()`, `status` |
 | `logs/<repo>/<worker>-<ts>.jsonl`: the events of Pi | Pi | the summary, `usage`, budgets |
